@@ -67,26 +67,32 @@ export function HomeScreen(props: AppScreenProps) {
             The highest-risk work and unresolved risks across projects.
           </Text>
         </Pressable>
-        {actions.map((item) => (
-          <Pressable
-            accessibilityRole="button"
-            key={`${item.source}-${item.record.id}`}
-            onPress={() => openAction(item)}
-            style={[styles.queueRowCard, appResponsiveStyles.rowCard]}
-          >
-            <View style={styles.queueRowHeader}>
-              <View style={styles.queueRowPrimaryText}>
-                <Text style={[styles.queueRowTitle, appResponsiveStyles.rowTitle]}>
-                  {item.record.title}
-                </Text>
-                <Text style={[styles.queueRowSubtitle, appResponsiveStyles.rowSubtitle]}>
-                  {item.detail}
-                </Text>
-              </View>
-              <StatusPill label={item.label} value={item.priority} />
+        {actions.map(item => {
+          const timer = item.source === "task" && props.workLogTimer?.taskId === item.record.id ? props.workLogTimer : null;
+          const label = timer ? (timer.isPaused ? "Review time" : "Stop & review") : "Log work";
+          return (
+            <View key={`${item.source}-${item.record.id}`} style={[styles.queueRowCard, appResponsiveStyles.rowCard]}>
+              <Pressable accessibilityRole="button" onPress={() => openAction(item)} style={styles.queueRowHeader}>
+                <View style={styles.queueRowPrimaryText}>
+                  <Text style={[styles.queueRowTitle, appResponsiveStyles.rowTitle]}>
+                    {item.record.title}
+                  </Text>
+                  <Text style={[styles.queueRowSubtitle, appResponsiveStyles.rowSubtitle]}>
+                    {item.detail}
+                  </Text>
+                </View>
+                <StatusPill label={item.label} value={item.priority} />
+              </Pressable>
+              {item.source === "task" && (
+                <ActionButton variant="quick" responsiveStyles={appResponsiveStyles}
+                  accessibilityLabel={`${label} · ${item.record.title}`}
+                  onPress={timer ? props.openWorkLogFromTimer : () => props.openCreateWorkLogEditor(item.record.id)}>
+                  {label}
+                </ActionButton>
+              )}
             </View>
-          </Pressable>
-        ))}
+          );
+        })}
         {actions.length === 0 ? (
           <EmptyState text="No urgent work is visible right now." />
         ) : null}

@@ -51,6 +51,8 @@ export function WorkLogEditorModal({
   workLogEditorMode,
   workLogError,
 }: WorkLogEditorModalProps) {
+  const [showRoster, setShowRoster] = useState(false);
+  const participant = workLogEditorMode === "create" && memberOptions.find(option => option.id === workLogDraft.participantIdsText);
   const [capture, setCapture] = useState<string>();
   const [removed, setRemoved] = useState(false);
   const [followUp, setFollowUp] = useState(attachment?.payload.followUp);
@@ -125,7 +127,7 @@ export function WorkLogEditorModal({
         value={workLogDraft.minutes}
       />
       <View style={styles.quickActionRow}>
-        {[5, 15, 30, 60].map(minutes => (
+        {[5, 10, 15, 30, 60].map(minutes => (
           <ActionButton
             key={minutes}
             onPress={() => {
@@ -139,14 +141,18 @@ export function WorkLogEditorModal({
           </ActionButton>
         ))}
       </View>
-      <ParticipantField
+      {participant && !showRoster ? (
+        <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => setShowRoster(true)}>
+          {`Participants · ${participant.name} · Edit`}
+        </ActionButton>
+      ) : <ParticipantField
         options={memberOptions}
         value={workLogDraft.participantIdsText}
         onChange={(value) => {
           setWorkLogDraft((current) => ({ ...current, participantIdsText: value }));
           setWorkLogError(null);
         }}
-      />
+      />}
       <View style={styles.quickActionRow}>
         {WORKLOG_TEMPLATE_OPTIONS.map((template) => (
           <ActionButton

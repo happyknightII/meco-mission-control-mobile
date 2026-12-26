@@ -129,7 +129,10 @@ test("refresh reconciles a timer's lost reply with the corrected server log afte
     expect(screenProps().syncError).toBeNull();
     request.mockImplementation(normal);
     act(() => screenProps().openCreateWorkLogEditor(task.id));
-    fireEvent.press(view.getByText("15 min"));
+    expect(view.queryByRole("checkbox", { name: actor.name })).toBeNull();
+    fireEvent.press(view.getByText("10 min"));
+    fireEvent.press(view.getByText("Participants · " + actor.name + " · Edit"));
+    expect(view.getByRole("checkbox", { name: actor.name, checked: true })).toBeTruthy();
     fireEvent.press(view.getByRole("button", { name: "Follow-up: Log only" }));
     expect(view.queryByText("Create follow-up task")).toBeNull();
     fireEvent.press(view.getByRole("button", { name: "Request QA" }));
@@ -140,7 +143,8 @@ test("refresh reconciles a timer's lost reply with the corrected server log afte
     const posted = request.mock.calls.filter(([, path]) => path === "/api/work-logs");
     expect(posted).toHaveLength(2);
     expect(JSON.parse(String(posted[1][2]?.body))).toMatchObject({
-      submissionId: expect.any(String), notes: "Check hole spacing", followUp: { kind: "qa", mentorId: "jordan" },
+      submissionId: expect.any(String), taskId: task.id, hours: 10 / 60, participantIds: [actor.id],
+      notes: "Check hole spacing", followUp: { kind: "qa", mentorId: "jordan" },
     });
     expect(request.mock.calls.some(([, path]) => path === "/api/qa-requests")).toBe(false);
   } finally {

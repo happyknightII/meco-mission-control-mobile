@@ -91,15 +91,25 @@ test("mentors can approve, order and locate a purchase by PO or tracking number"
   const mutate = jest.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
   const day = "2020-03-08";
   const meeting = { id: "shop", date: day, title: "Shop", seasonId: "season", startAt: day + "T16:00:00", endAt: day + "T18:00:00" };
-  const rollCall = (hours: number, includeSam = true) => createElement(HomeScreen, {
-    appResponsiveStyles: {}, tasks: [], taskById: {}, canMentorApprove: true, mutate,
+  const openCreateWorkLogEditor = jest.fn();
+  const openWorkLogFromTimer = jest.fn();
+  const rollCall = (hours: number, includeSam = true, timing = false) => createElement(HomeScreen, {
+    appResponsiveStyles: {}, taskById: {}, canMentorApprove: true, mutate,
+    tasks: [{ id: "drive", title: "Mount gearbox", isBlocked: true, subsystemIds: [] }], subsystemsById: {},
+    openCreateWorkLogEditor, openWorkLogFromTimer, workLogTimer: timing ? { taskId: "drive", isPaused: false } : null,
     meetings: [meeting, { ...meeting, id: "other" }],
     seasons: [{ id: "season", startDate: day, endDate: day }],
     attendanceRecords: [{ memberId: "sam", date: day, totalHours: hours }],
     members: [{ id: "sam", name: "Sam", seasonId: "season" }, { id: "ash", name: "Ash", seasonId: "season" }].filter(member => includeSam || member.id !== "sam"),
     purchaseItems: [quoted, { ...basePurchase, id: "older", title: "Old motors" }], openEditPurchaseEditor,
   } as unknown as AppScreenProps);
-  const home = render(rollCall(1));
+  const home = render(rollCall(1, true, true));
+  fireEvent.press(home.getByRole("button", { name: "Stop & review · Mount gearbox" }));
+  expect(openWorkLogFromTimer).toHaveBeenCalledTimes(1);
+  expect(openCreateWorkLogEditor).not.toHaveBeenCalled();
+  home.rerender(rollCall(1));
+  fireEvent.press(home.getByRole("button", { name: "Log work · Mount gearbox" }));
+  expect(openCreateWorkLogEditor).toHaveBeenCalledWith("drive");
   expect(home.queryByText("Old motors")).toBeNull();
   fireEvent.press(home.getByText(quoted.title));
   expect(openEditPurchaseEditor).toHaveBeenCalledWith(quoted);
