@@ -1059,7 +1059,7 @@ export default function App() {
   });
 
   const purchaseTaskIds = useMemo(() => new Set(purchaseItems.flatMap((item) => item.taskId ? [item.taskId] : [])), [purchaseItems]);
-  const taskQueue = useTaskQueue({ tasks, workLogs, qaFindings, taskLoggedHoursById, activeResponsibleGroupId, responsibleGroups, purchaseTaskIds,
+  const taskQueue = useTaskQueue({ tasks, risks, qaRequests, memberId: signedInMember?.id ?? null, workLogs, qaFindings, taskLoggedHoursById, activeResponsibleGroupId, responsibleGroups, purchaseTaskIds,
     canMentorApprove, membersById, mechanismsById, subsystemsById });
   const { taskArchiveFilter } = taskQueue.filters;
 

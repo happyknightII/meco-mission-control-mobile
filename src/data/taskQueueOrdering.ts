@@ -4,11 +4,11 @@ import { compareNullableDateStrings } from "../ui/helpers";
 
 export type TaskQueueSectionId = "primary-available" | "other-available" | "blocked" | "waiting-qa" | "completed";
 export type TaskQueueSection = { emptyBody?: string; emptyTitle?: string; id: TaskQueueSectionId; tasks: Task[]; title: string };
-type BuildTaskQueueSectionsInput = { activeResponsibleGroupId: string; responsibleGroups: ResponsibleGroup[]; canViewAllQueues: boolean; tasks: Task[] };
+type BuildTaskQueueSectionsInput = { activeResponsibleGroupId: string; responsibleGroups: ResponsibleGroup[]; canViewAllQueues: boolean; tasks: Task[]; meetingRank: ReadonlyMap<string, number> };
 
 function compareTasksByDueDate(left: Task, right: Task) { return compareNullableDateStrings(left.dueDate, right.dueDate) || left.title.localeCompare(right.title); }
 
-export function buildTaskQueueSections({ activeResponsibleGroupId, responsibleGroups, canViewAllQueues, tasks }: BuildTaskQueueSectionsInput) {
+export function buildTaskQueueSections({ activeResponsibleGroupId, responsibleGroups, canViewAllQueues, tasks, meetingRank }: BuildTaskQueueSectionsInput) {
   const group = responsibleGroups.find((item) => item.id === activeResponsibleGroupId);
   const groupLabel = activeResponsibleGroupId === "all" ? "All groups" : group?.name ?? "Responsible group";
   const primaryAvailable: Task[] = [];
@@ -16,7 +16,8 @@ export function buildTaskQueueSections({ activeResponsibleGroupId, responsibleGr
   const blocked: Task[] = [];
   const waitingQa: Task[] = [];
   const completed: Task[] = [];
-  for (const task of [...tasks].sort(compareTasksByDueDate)) {
+  const rank = (task: Task) => meetingRank.get(task.id) ?? meetingRank.size;
+  for (const task of [...tasks].sort((a, b) => rank(a) - rank(b) || compareTasksByDueDate(a, b))) {
     const isPrimary = activeResponsibleGroupId === "all" || task.responsibleGroupId === activeResponsibleGroupId;
     const restrictedQueue = task.status === "complete" ? completed : task.status === "waiting-for-qa" ? waitingQa : isTaskBlocked(task) ? blocked : null;
     if (restrictedQueue) {

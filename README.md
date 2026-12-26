@@ -8,6 +8,7 @@ Expo/React Native mobile client for MECO Mission Control manufacturing, planning
 - Enter a task title of at least three characters. The summary is optional.
 - Task workflow states: not started, in progress, waiting for QA, complete.
 - Task claiming, releasing, reassignment, blocker resolution, and QA handoff flows.
+- Each task queue section puts your meeting priorities first. The remaining tasks stay available in due-date order. Search, group visibility, and existing handoff notes still apply.
 - Meeting-linked daily attendance and work-log visibility.
 - Tap **Add to Google Calendar** in Agenda or Calendar for meetings with a start and end time. Google opens a draft with the title, times and location. Notes and attendance stay in Mission Control. Save the draft in Google to keep a one-time copy. Later schedule changes do not update the copy.
 - In Materials or Tools, scan a web bin label or search manually by name or `#material-id`. Scans select local records only. Camera support requires a new native build.

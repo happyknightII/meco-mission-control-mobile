@@ -36,10 +36,11 @@ test("search and owner filters reset pagination and both reset controls restore 
     const props = queueProps(40);
     const tasks = props.tasks.map(task => ({ ...task, isBlocked: true }));
     tasks.push({ ...tasks[0], id: "other", title: "Another person's task", ownerId: null, assigneeIds: ["helper"] });
+    tasks[39].assigneeIds = ["helper"];
     tasks[0].status = "in-progress";
     tasks[0].checklistItems = ["Check belt tension"];
     const log = { id: "log", taskId: "task-0", date: "2026-09-01", participantIds: [], hours: 1, notes: "First slot fits", photoUrl: "https://example.org/photo" };
-    const queue = useTaskQueue({ tasks,
+    const queue = useTaskQueue({ tasks, memberId: "helper", risks: props.risks, qaRequests: props.qaRequests,
       workLogs: [{ ...log, notes: "" }, { ...log, id: "note", photoUrl: undefined }, { ...log, id: "later", notes: "Estimated work", recordType: "reconstructed", date: "2026-09-02" }],
       qaFindings: [{ id: "cut", title: "Slot quality", detail: "", projectId: "robot-project", targetRefs: [],
         createdAt: "", updatedAt: "", reportId: "inspection", severity: "high", status: "open" }],
@@ -51,6 +52,7 @@ test("search and owner filters reset pagination and both reset controls restore 
     });
   }
   const view = render(createElement(Queue, { compact: true }));
+  expect(view.getByText("Measured task 39")).toBeTruthy();
   expect(view.getAllByText("Blocked by unresolved work").length).toBeGreaterThan(0);
   expect(view.getByText("Router queue · Robot Build")).toBeTruthy();
   expect(view.getByText("Follow-up · Measured task 0 · Student")).toBeTruthy();

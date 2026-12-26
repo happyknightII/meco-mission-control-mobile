@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type SetStateAction } from "react";
+import { buildMeetingQueue } from "../../../contracts/platform/meetingQueue";
 import { isRecordedWorkLog } from "../../services/workLogDraftSync";
-import type { WorkLog, QaFinding, Member, Mechanism, Subsystem, Task, ResponsibleGroup } from "../../types/domain";
+import type { WorkLog, QaFinding, QaRequest, Risk, Member, Mechanism, Subsystem, Task, ResponsibleGroup } from "../../types/domain";
 import type { ArchiveFilterMode, BlockerFilterMode, SummaryChipData, ResponsibleGroupFilter } from "../../ui/types";
 import { formatLoggedTime, localTodayDate, shiftDateByDays } from "../../ui/helpers";
 import { hasOpenTaskDependency, isTaskBlocked, isTaskOverdue, isTaskReadyForQaPass } from "../../data/taskReadiness";
@@ -8,6 +9,9 @@ import { buildTaskQueueSections } from "../../data/taskQueueOrdering";
 
 type QueueInputs = {
   tasks: Task[];
+  memberId: string | null;
+  risks: Risk[];
+  qaRequests: QaRequest[];
   workLogs: WorkLog[];
   qaFindings: QaFinding[];
   taskLoggedHoursById: Record<string, number>;
@@ -31,7 +35,7 @@ export function matchesTaskArchive(task: Task, mode: ArchiveFilterMode) {
   return mode === "all" || (mode === "archived") === (task.status === "complete");
 }
 
-export function useTaskQueue({ tasks, workLogs, qaFindings, taskLoggedHoursById, activeResponsibleGroupId, responsibleGroups, purchaseTaskIds,
+export function useTaskQueue({ tasks, memberId, risks, qaRequests, workLogs, qaFindings, taskLoggedHoursById, activeResponsibleGroupId, responsibleGroups, purchaseTaskIds,
   canMentorApprove, membersById, mechanismsById, subsystemsById }: QueueInputs) {
   const [filters, setFilters] = useState(initialFilters);
   const { taskSearch, taskStatusFilter, taskSubsystemFilter, taskOwnerFilter,
@@ -42,6 +46,15 @@ export function useTaskQueue({ tasks, workLogs, qaFindings, taskLoggedHoursById,
     }));
   };
   const today = localTodayDate();
+  const meetingRank = useMemo(() => {
+    // The card already reads dated notes and photos together below.
+    const queue = buildMeetingQueue({ tasks, risks, qaRequests, memberId, mentor: canMentorApprove && Boolean(memberId), workLogs: [] });
+    const rank = new Map<string, number>();
+    for (const { taskId } of queue) {
+      if (taskId && !rank.has(taskId)) rank.set(taskId, rank.size);
+    }
+    return rank;
+  }, [tasks, risks, qaRequests, memberId, canMentorApprove]);
   const handoffs = useMemo(() => {
     const byTask = new Map<string, { latest?: WorkLog; photo?: WorkLog }>();
     // Server rows are appended in submission order, including same-day updates.
@@ -97,10 +110,10 @@ export function useTaskQueue({ tasks, workLogs, qaFindings, taskLoggedHoursById,
       return `${task.title} ${task.summary} ${subsystemName} ${ownerName} ${assignees} ${mechanismName} ${task.checklistItems?.join(" ") ?? ""} ${handoffs.get(task.id)?.latest?.notes ?? ""}`.toLowerCase().includes(search);
     });
     return buildTaskQueueSections({
-      activeResponsibleGroupId, responsibleGroups, canViewAllQueues: canMentorApprove, tasks: candidates,
+      activeResponsibleGroupId, responsibleGroups, canViewAllQueues: canMentorApprove, tasks: candidates, meetingRank,
     });
   }, [
-    activeResponsibleGroupId, canMentorApprove, handoffs, indicatorsFor, membersById,
+    activeResponsibleGroupId, canMentorApprove, handoffs, indicatorsFor, meetingRank, membersById,
     mechanismsById, responsibleGroups, subsystemsById, taskOwnerFilter, taskPriorityFilter,
     taskArchiveFilter, taskBlockerFilter, taskSearch, taskStatusFilter, taskSubsystemFilter, tasks,
   ]);
