@@ -130,21 +130,34 @@ test("refresh reconciles a timer's lost reply with the corrected server log afte
     request.mockImplementation(normal);
     act(() => screenProps().openCreateWorkLogEditor(task.id));
     expect(view.queryByRole("checkbox", { name: actor.name })).toBeNull();
+    expect(view.queryByLabelText("Date (YYYY-MM-DD)")).toBeNull();
+    expect(view.queryByText("Add work photo")).toBeNull();
+    expect(view.getByLabelText("Minutes").props.value).toBe("");
+    fireEvent.changeText(view.getByLabelText("Notes"), "Check hole spacing");
+    await act(async () => fireEvent.press(view.getByRole("button", { name: "Create work log" })));
+    expect(view.getByText(/at least 1 minute/)).toBeTruthy();
     fireEvent.press(view.getByText("10 min"));
-    fireEvent.press(view.getByText("Participants · " + actor.name + " · Edit"));
+    fireEvent.press(view.getByText("Templates and photo"));
+    expect(view.getByText("Add work photo")).toBeTruthy();
+    fireEvent.press(view.getByText(/Edit details$/));
+    expect(view.getByRole("button", { name: "Task: " + task.title })).toBeTruthy();
     expect(view.getByRole("checkbox", { name: actor.name, checked: true })).toBeTruthy();
     fireEvent.press(view.getByRole("button", { name: "Follow-up: Log only" }));
     expect(view.queryByText("Create follow-up task")).toBeNull();
+    fireEvent.press(view.getByRole("button", { name: "Flag missing parts" }));
+    expect(view.getByRole("button", { name: "Log & flag parts" })).toBeTruthy();
+    fireEvent.press(view.getByRole("button", { name: "Follow-up: Flag missing parts" }));
     fireEvent.press(view.getByRole("button", { name: "Request QA" }));
-    fireEvent.changeText(view.getByLabelText("Notes"), "Check hole spacing");
+    expect(view.getByRole("button", { name: "Log & request QA" })).toBeTruthy();
+    fireEvent.press(view.getByRole("checkbox", { name: "Also flag missing parts" }));
     fireEvent.press(view.getByRole("button", { name: "QA mentor: Select an option" }));
     fireEvent.press(view.getByRole("button", { name: "Jordan Lee" }));
-    await act(async () => fireEvent.press(view.getByRole("button", { name: "Log & request QA" })));
+    await act(async () => fireEvent.press(view.getByRole("button", { name: "Log + QA + parts" })));
     const posted = request.mock.calls.filter(([, path]) => path === "/api/work-logs");
     expect(posted).toHaveLength(2);
     expect(JSON.parse(String(posted[1][2]?.body))).toMatchObject({
       submissionId: expect.any(String), taskId: task.id, hours: 10 / 60, participantIds: [actor.id],
-      notes: "Check hole spacing", followUp: { kind: "qa", mentorId: "jordan" },
+      notes: "Check hole spacing", followUp: { kind: "qa", mentorId: "jordan", parts: true },
     });
     expect(request.mock.calls.some(([, path]) => path === "/api/qa-requests")).toBe(false);
   } finally {

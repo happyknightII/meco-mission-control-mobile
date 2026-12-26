@@ -4,7 +4,8 @@ import type { WorkLog } from "../types/domain";
 export type WorkLogDraftSyncStatus = "pending" | "syncing" | "failed";
 
 export type WorkLogFollowUp =
-  | { kind: "qa"; mentorId: string }
+  | { kind: "qa"; mentorId: string; parts?: true }
+  | { kind: "parts" }
   | { kind: "help" }
   | { kind: "task"; title: string };
 
@@ -70,9 +71,10 @@ function isStatus(value: unknown): value is WorkLogDraftSyncStatus {
 
 function isFollowUp(value: unknown): value is WorkLogFollowUp {
   if (!value || typeof value !== "object" || !("kind" in value)) return false;
-  if (value.kind === "qa") return "mentorId" in value && typeof value.mentorId === "string" && !!value.mentorId.trim();
+  if (value.kind === "qa") return "mentorId" in value && typeof value.mentorId === "string" && !!value.mentorId.trim()
+    && (!("parts" in value) || value.parts === true);
   if (value.kind === "task") return "title" in value && typeof value.title === "string" && value.title.trim().length >= 3;
-  return value.kind === "help";
+  return value.kind === "help" || value.kind === "parts";
 }
 
 function isPendingWorkLogDraft(value: unknown): value is PendingWorkLogDraft {

@@ -4,8 +4,8 @@ Expo/React Native mobile client for MECO Mission Control manufacturing, planning
 
 ## What this repo covers
 
-- On Home, tap **Log work** on a priority task, choose minutes or enter an exact duration, then save. The editor fills in the task, date and linked member. Tap **Participants** to include teammates. If a timer belongs to that task, the shortcut opens its time for review.
-- When logging a task, use **Follow-up** to send the same note as a help request or a QA request to a mentor. Leads, mentors and admins can also create an unassigned task with a title. **Log only** is the default. The selected action and log sync together under one submission ID, including offline retries. QA requires unblocked work in progress and an active reviewer. Editing a synced log never creates another follow-up.
+- On Home, tap **Log work** on a priority task, write a note, choose minutes or enter an exact duration, then save. Manual logs start with no duration. **Edit details** lets you change the task, date or linked participants. Missing task or member details open automatically. If a timer belongs to that task, the shortcut opens its time for review.
+- When logging a task, use **Follow-up** to send the same note as a help request or a QA request to a mentor. Choose **Flag missing parts** or check **Also flag missing parts** during QA to raise a help request without placing an order. Leads, mentors and admins can also create an unassigned task with a title. **Log only** is the default. The selected action and log sync together under one submission ID, including offline retries. QA requires unblocked work in progress and an active reviewer. Editing a synced log never creates another follow-up.
 - Enter a task title of at least three characters. The summary is optional.
 - Task workflow states: not started, in progress, waiting for QA, complete.
 - Task claiming, releasing, reassignment, blocker resolution, and QA handoff flows.
@@ -82,7 +82,7 @@ The old navigation drawer, project overlay, unused attendance modal, standalone 
 
 ### Work photos
 
-On a new work log, select **Add work photo**, capture one JPEG and check the preview. **Save & upload photo** authorizes upload when online. The app uses Expo Camera, Expo FileSystem, and the existing platform media endpoint. It requires HTTPS upload and public URLs. Keep faces and personal information out of frame. Anyone with the public link can view the image.
+On a new work log, open **Templates and photo**, select **Add work photo**, capture one JPEG and check the preview. **Save & upload photo** authorizes upload when online. The app uses Expo Camera, Expo FileSystem, and the existing platform media endpoint. It requires HTTPS upload and public URLs. Keep faces and personal information out of frame. Anyone with the public link can view the image.
 
 Offline photos live in the app’s private document directory, partitioned by account and API endpoint. The encrypted queue holds a file identifier and project, never image bytes or a signed upload URL. After upload, the queue saves the public URL before posting the log. Local files are removed on successful handoff, draft removal or queue expiry. Starting a session clears abandoned photo directories without a saved queue. Opening an account’s queue also clears abandoned files inside it.
 

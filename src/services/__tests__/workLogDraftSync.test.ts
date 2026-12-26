@@ -96,6 +96,8 @@ describe("offline work log draft sync queue", () => {
     const localPhoto = { id: "1".repeat(36), projectId: "robot" };
     const followUp = { kind: "task" as const, title: "Cut new gussets" };
     const { drafts } = enqueuePendingWorkLogDraft([], { ...payload, followUp }, new Date(), { ownerKey, localPhoto });
+    drafts.push(enqueuePendingWorkLogDraft([], { ...payload, followUp: { kind: "parts" } }, new Date(), { ownerKey, submissionId: "shortage" }).draft);
+    drafts.push(enqueuePendingWorkLogDraft([], { ...payload, followUp: { kind: "qa", mentorId: "m", parts: true } }, new Date(), { ownerKey, submissionId: "both" }).draft);
     expect(drafts[0].payload.followUp).toEqual(followUp);
     await savePendingWorkLogDrafts(ownerKey, drafts);
     const [key, first] = [...storage.__store.entries()][0];

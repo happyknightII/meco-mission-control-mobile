@@ -5,7 +5,7 @@ import type { PendingWorkLogDraft, WorkLogFollowUp } from "../../services/workLo
 import { WorkPhotoCapture } from "./WorkPhotoCapture";
 import { Callout } from "../../ui/Callout";
 import { ActionButton } from "../../ui/ActionButton";
-import { ParticipantField } from "../../ui/editorFieldWidgets";
+import { ParticipantField, ToggleField } from "../../ui/editorFieldWidgets";
 import type { Dispatch, SetStateAction } from "react";
 import { View } from "react-native";
 
@@ -51,8 +51,11 @@ export function WorkLogEditorModal({
   workLogEditorMode,
   workLogError,
 }: WorkLogEditorModalProps) {
-  const [showRoster, setShowRoster] = useState(false);
-  const participant = workLogEditorMode === "create" && memberOptions.find(option => option.id === workLogDraft.participantIdsText);
+  const [showDetails, setShowDetails] = useState(!workLogDraft.participantIdsText);
+  const [showExtras, setShowExtras] = useState(false);
+  const compact = workLogEditorMode === "create" && !showDetails;
+  const task = compact && taskOptions.find(option => option.id === workLogDraft.taskId);
+  const participant = compact && memberOptions.find(option => option.id === workLogDraft.participantIdsText);
   const [capture, setCapture] = useState<string>();
   const [removed, setRemoved] = useState(false);
   const [followUp, setFollowUp] = useState(attachment?.payload.followUp);
@@ -77,7 +80,8 @@ export function WorkLogEditorModal({
     }
     return onSave(capture, removed, followUp?.kind === "task" ? { kind: "task", title: followUp.title.trim() } : followUp);
   };
-  const saveLabel = followUp?.kind === "qa" ? "Log & request QA" : followUp?.kind === "help" ? "Log & ask for help"
+  const saveLabel = followUp?.kind === "qa" ? (followUp.parts ? "Log + QA + parts" : "Log & request QA")
+    : followUp?.kind === "parts" ? "Log & flag parts" : followUp?.kind === "help" ? "Log & ask for help"
     : followUp?.kind === "task" ? "Log & create task" : uploading ? "Save & upload photo"
     : workLogEditorMode === "edit" ? "Update work log" : "Create work log";
   return (
@@ -96,25 +100,15 @@ export function WorkLogEditorModal({
           responsiveStyles={appResponsiveStyles}
         />
       ) : null}
-      <DropdownField
-        clearLabel="No task"
-        label="Task"
-        onChange={(value) => {
-          if (value !== workLogDraft.taskId) changeFollowUp();
-          setWorkLogDraft((current) => ({ ...current, taskId: value }));
-        }}
-        options={taskOptions}
-        placeholder="Select task"
-        value={workLogDraft.taskId}
-      />
       <ModalField
-        label="Date (YYYY-MM-DD)"
+        label="Notes"
+        multiline
         onChangeText={(value) => {
           setWorkLogError(null);
-          setWorkLogDraft((current) => ({ ...current, date: value }));
+          setWorkLogDraft((current) => ({ ...current, notes: value }));
         }}
-        placeholder="2026-04-24"
-        value={workLogDraft.date}
+        placeholder="What changed? What should happen next?"
+        value={workLogDraft.notes}
       />
       <ModalField
         label="Minutes"
@@ -123,7 +117,7 @@ export function WorkLogEditorModal({
           setWorkLogError(null);
           setWorkLogDraft((current) => ({ ...current, minutes: value }));
         }}
-        placeholder="15"
+        placeholder="Enter minutes or choose below"
         value={workLogDraft.minutes}
       />
       <View style={styles.quickActionRow}>
@@ -141,63 +135,90 @@ export function WorkLogEditorModal({
           </ActionButton>
         ))}
       </View>
-      {participant && !showRoster ? (
-        <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => setShowRoster(true)}>
-          {`Participants · ${participant.name} · Edit`}
+      {(!task || !participant) && (
+        <DropdownField
+          clearLabel="No task"
+          label="Task"
+          onChange={(value) => {
+            if (value !== workLogDraft.taskId) changeFollowUp();
+            setWorkLogDraft((current) => ({ ...current, taskId: value }));
+          }}
+          options={taskOptions}
+          placeholder="Select task"
+          value={workLogDraft.taskId}
+        />
+      )}
+      {participant ? (
+        <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => setShowDetails(true)}>
+          {`${task ? task.name + " · " : ""}${participant.name} · ${workLogDraft.date} · Edit details`}
         </ActionButton>
-      ) : <ParticipantField
-        options={memberOptions}
-        value={workLogDraft.participantIdsText}
-        onChange={(value) => {
-          setWorkLogDraft((current) => ({ ...current, participantIdsText: value }));
-          setWorkLogError(null);
-        }}
-      />}
-      <View style={styles.quickActionRow}>
-        {WORKLOG_TEMPLATE_OPTIONS.map((template) => (
-          <ActionButton
-            key={template.id}
-            onPress={() => {
-              setWorkLogError(null);
-              setWorkLogDraft((current) => ({
-                ...current,
-                notes: current.notes.trim()
-                  ? `${current.notes.trim()}\n\n${template.notes}`
-                  : template.notes,
-              }));
-            }}
-            variant="quick"
-            responsiveStyles={appResponsiveStyles}
-          >
-            {template.name}
-          </ActionButton>
-        ))}
-      </View>
-      <ModalField
-        label="Notes"
-        multiline
-        onChangeText={(value) => {
-          setWorkLogError(null);
-          setWorkLogDraft((current) => ({ ...current, notes: value }));
-        }}
-        placeholder="What changed? What should happen next?"
-        value={workLogDraft.notes}
-      />
+      ) : <>
+        <ModalField
+          label="Date (YYYY-MM-DD)"
+          onChangeText={(value) => {
+            setWorkLogError(null);
+            setWorkLogDraft((current) => ({ ...current, date: value }));
+          }}
+          placeholder="2026-04-24"
+          value={workLogDraft.date}
+        />
+        <ParticipantField
+          options={memberOptions}
+          value={workLogDraft.participantIdsText}
+          onChange={(value) => {
+            setWorkLogDraft((current) => ({ ...current, participantIdsText: value }));
+            setWorkLogError(null);
+          }}
+        />
+      </>}
       {(workLogEditorMode === "create" || attachment) && (actions || followUp) && <>
         <DropdownField label="Follow-up" clearLabel="Log only" placeholder="Action unavailable"
           options={actions?.options ?? []} value={followUp?.kind ?? ""}
           onChange={kind => {
             if (kind === followUp?.kind) return;
             changeFollowUp(kind === "qa" ? { kind, mentorId: "" } : kind === "task" ? { kind, title: "" }
-              : kind === "help" ? { kind } : undefined);
+              : kind === "help" || kind === "parts" ? { kind } : undefined);
           }}
         />
-        {followUp?.kind === "qa" && <DropdownField label="QA mentor" options={actions?.mentors ?? []}
-          value={followUp.mentorId} onChange={mentorId => changeFollowUp({ kind: "qa", mentorId })} />}
+        {followUp?.kind === "qa" && <>
+          <DropdownField label="QA mentor" options={actions?.mentors ?? []}
+            value={followUp.mentorId} onChange={mentorId => changeFollowUp({ ...followUp, mentorId })} />
+          <ToggleField label="Also flag missing parts" role="checkbox" value={!!followUp.parts}
+            onToggle={checked => changeFollowUp({ kind: "qa", mentorId: followUp.mentorId, ...(checked && { parts: true as const }) })} />
+        </>}
+        {(followUp?.kind === "parts" || (followUp?.kind === "qa" && followUp.parts)) && (
+          <Text>List missing parts in Notes. This asks for help without placing an order.</Text>
+        )}
         {followUp?.kind === "task" && <ModalField label="Follow-up title" placeholder="What needs doing?" value={followUp.title}
           onChangeText={title => changeFollowUp({ kind: "task", title })} />}
       </>}
-      {workLogEditorMode === "create" && <WorkPhotoCapture uri={capture} change={setCapture} />}
+      {workLogEditorMode === "create" && !showExtras ? (
+        <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => setShowExtras(true)}>
+          Templates and photo
+        </ActionButton>
+      ) : <>
+        {workLogEditorMode === "create" && <WorkPhotoCapture uri={capture} change={setCapture} />}
+        <View style={styles.quickActionRow}>
+          {WORKLOG_TEMPLATE_OPTIONS.map((template) => (
+            <ActionButton
+              key={template.id}
+              onPress={() => {
+                setWorkLogError(null);
+                setWorkLogDraft((current) => ({
+                  ...current,
+                  notes: current.notes.trim()
+                    ? `${current.notes.trim()}\n\n${template.notes}`
+                    : template.notes,
+                }));
+              }}
+              variant="quick"
+              responsiveStyles={appResponsiveStyles}
+            >
+              {template.name}
+            </ActionButton>
+          ))}
+        </View>
+      </>}
       {!removed && (attachment?.localPhoto || uploadedPhoto) && (
         <ActionButton variant="quick" responsiveStyles={{}} onPress={() => setRemoved(true)}>
           {attachment?.localPhoto ? "Remove queued photo" : "Unlink uploaded photo"}

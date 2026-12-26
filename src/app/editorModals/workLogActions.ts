@@ -13,7 +13,7 @@ export function workLogActions(task: Task, seasonId: string | undefined, actor: 
   const assigned = role === "student" && actor.role === "student" && (task.ownerId === actor.id || task.assigneeIds.includes(actor.id));
   if (!canPlan && !assigned) return null;
 
-  const options: Option[] = [{ id: "help", name: "Ask for help" }];
+  const options: Option[] = [{ id: "help", name: "Ask for help" }, { id: "parts", name: "Flag missing parts" }];
   const canRequestQa = task.status === "in-progress" && !isTaskBlocked(task) &&
     !reviews.some(review => isActiveQaRequest(review) && review.targetRefs.some(ref => ref.kind === "task" && ref.id === task.id));
   const mentors = canRequestQa ? eligibleTaskMentors(members, seasonId) : [];
