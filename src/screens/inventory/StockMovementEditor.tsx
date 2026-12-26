@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Text } from "../../i18n";
-import { DropdownField, EditorModal, ModalField } from "../../ui/ui";
+import { AdvancedOptions, DropdownField, EditorModal, ModalField } from "../../ui/ui";
 import { ActionButton } from "../../ui/ActionButton";
 import { stockMovementRetry, type StockMovement } from "../../services/stockMovementRetry";
 import type { Material, MaterialTransaction } from "../../types/domain";
@@ -85,10 +85,10 @@ export function StockMovementEditor({ owner, transactions, operationId, selected
         <Text>{previous.movementType} · {previous.quantity} {selectedMaterial.unit} · {previous.reason}</Text>
         <ActionButton variant="quick" responsiveStyles={{}} onPress={() => void discardRetry()}>Clear retry and keep ledger unchanged</ActionButton>
       </> : <>
-      <DropdownField label="Movement" onChange={(value) => setMovementType(value as typeof movementType)} options={[
-        ...(!isToolsView ? [{ id: "receipt", name: "Receipt" }, { id: "consumption", name: "Consumption" }] : []),
+      {!isToolsView && <DropdownField label="Movement" onChange={(value) => setMovementType(value as typeof movementType)} options={[
+        { id: "receipt", name: "Receipt" }, { id: "consumption", name: "Consumption" },
         { id: "adjustment", name: "Adjustment" },
-      ].filter((option) => option.id !== "consumption" || selectedMaterial.onHandQuantity !== null)} value={movementType} />
+      ].filter((option) => option.id !== "consumption" || selectedMaterial.onHandQuantity !== null)} value={movementType} />}
       {consumptionUnavailable && <Text accessibilityRole="alert">The stock count is now unknown. Choose a receipt or adjustment before saving.</Text>}
       {movementType === "adjustment" ? <DropdownField label="Adjustment direction" onChange={(value) => setAdjustmentDirection(value as typeof adjustmentDirection)} options={[
         { id: "increase", name: "Increase stock" },
@@ -96,8 +96,10 @@ export function StockMovementEditor({ owner, transactions, operationId, selected
       ]} value={adjustmentDirection} /> : null}
       <ModalField keyboardType="decimal-pad" label={`Quantity (${selectedMaterial.unit ?? "units"})`} onChangeText={setQuantity} placeholder="0" value={quantity} />
       <ModalField label="Reason" multiline onChangeText={setReason} placeholder="Why is stock changing?" value={reason} />
-      <DropdownField clearLabel="No linked task" label="Task (optional)" onChange={setTaskId} options={tasks.map((task) => ({ id: task.id, name: task.title }))} value={taskId} />
-      <DropdownField clearLabel="No linked project" label="Project (optional)" onChange={setProjectId} options={projects.map((project) => ({ id: project.id, name: project.name }))} value={projectId} />
+      <AdvancedOptions title={taskId || projectId ? "Linked work selected" : "Link to task or project"}>
+        <DropdownField clearLabel="No linked task" label="Task (optional)" onChange={setTaskId} options={tasks.map((task) => ({ id: task.id, name: task.title }))} value={taskId} />
+        <DropdownField clearLabel="No linked project" label="Project (optional)" onChange={setProjectId} options={projects.map((project) => ({ id: project.id, name: project.name }))} value={projectId} />
+      </AdvancedOptions>
       </>}
     </EditorModal>
   );

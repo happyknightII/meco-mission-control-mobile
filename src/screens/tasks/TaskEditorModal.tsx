@@ -111,13 +111,6 @@ export function TaskEditorModal({
             value={taskDraft.title}
           />
           <ModalField
-            label="Summary"
-            multiline
-            onChangeText={(value) => setTaskDraft((current) => ({ ...current, summary: value }))}
-            placeholder="Optional details"
-            value={taskDraft.summary}
-          />
-          <ModalField
             label="Start date (YYYY-MM-DD)"
             onChangeText={(value) => setTaskDraft((current) => ({ ...current, startDate: value }))}
             placeholder={localTodayDate()}
@@ -128,14 +121,6 @@ export function TaskEditorModal({
             onChangeText={(value) => setTaskDraft((current) => ({ ...current, dueDate: value }))}
             placeholder="2026-04-24"
             value={taskDraft.dueDate}
-          />
-          <DropdownField
-            clearLabel="No subsystem"
-            label="Subsystem"
-            onChange={selectSubsystem}
-            options={editor.subsystemOptions}
-            placeholder="Select subsystem"
-            value={taskDraft.subsystemIds[0] ?? ""}
           />
           <DropdownField label="Project" onChange={editor.selectProject} options={projectOptions} value={taskDraft.projectId} />
           <DropdownField
@@ -157,39 +142,9 @@ export function TaskEditorModal({
             options={editor.responsibleGroupOptions}
             value={taskDraft.responsibleGroupId}
           />
-          <ParticipantField
-            label="Workstreams"
-            onChange={(value) => setTaskDraft((current) => ({ ...current, workstreamIds: splitList(value) }))}
-            options={workstreamOptions}
-            value={taskDraft.workstreamIds.join(",")}
-          />
         </View>
 
         <View style={[styles.taskEditorStack, isLandscapeCardLayout && styles.taskEditorLandscapeColumn]}>
-          <DropdownField
-            clearLabel="No mechanism"
-            label="Mechanism"
-            onChange={selectMechanism}
-            options={mechanismOptions}
-            placeholder="Select mechanism"
-            value={mechanism?.id ?? ""}
-          />
-          <DropdownField
-            clearLabel="No part instance"
-            label="Part instance"
-            onChange={selectPart}
-            options={partChoices}
-            placeholder="Select part instance"
-            value={part?.id ?? ""}
-          />
-          <DropdownField
-            clearLabel="No schedule link"
-            label="Schedule link"
-            onChange={value => setTaskDraft(current => selectScheduleLink(current, value))}
-            options={scheduleOptions}
-            placeholder="Select schedule record"
-            value={scheduleKey}
-          />
           <DropdownField
             clearLabel="No owner"
             label="Owner"
@@ -222,7 +177,58 @@ export function TaskEditorModal({
             options={TASK_PRIORITY_OPTIONS}
             value={taskDraft.priority}
           />
-          <AdvancedOptions>
+          <AdvancedOptions title="Summary, workstreams and links" initiallyExpanded={taskEditorMode === "edit"}>
+            <ModalField
+              label="Summary"
+              multiline
+              onChangeText={(value) => setTaskDraft((current) => ({ ...current, summary: value }))}
+              placeholder="Optional details"
+              value={taskDraft.summary}
+            />
+            <ParticipantField
+              label="Workstreams"
+              onChange={(value) => setTaskDraft((current) => ({ ...current, workstreamIds: splitList(value) }))}
+              options={workstreamOptions}
+              value={taskDraft.workstreamIds.join(",")}
+            />
+            <DropdownField
+              clearLabel="No subsystem"
+              label="Subsystem"
+              onChange={selectSubsystem}
+              options={editor.subsystemOptions}
+              placeholder="Select subsystem"
+              value={taskDraft.subsystemIds[0] ?? ""}
+            />
+            <DropdownField
+              clearLabel="No mechanism"
+              label="Mechanism"
+              onChange={selectMechanism}
+              options={mechanismOptions}
+              placeholder="Select mechanism"
+              value={mechanism?.id ?? ""}
+            />
+            <DropdownField
+              clearLabel="No part instance"
+              label="Part instance"
+              onChange={selectPart}
+              options={partChoices}
+              placeholder="Select part instance"
+              value={part?.id ?? ""}
+            />
+            <DropdownField
+              clearLabel="No schedule link"
+              label="Schedule link"
+              onChange={value => setTaskDraft(current => selectScheduleLink(current, value))}
+              options={scheduleOptions}
+              placeholder="Select schedule record"
+              value={scheduleKey}
+            />
+          </AdvancedOptions>
+          {workTypesById[taskDraft.workTypeId]?.code === "manufacturing" ? (
+            <TaskManufacturingFields details={taskDraft.manufacturingDetails} processes={manufacturingProcesses}
+              materials={materials} onChange={manufacturingDetails => setTaskDraft(current => ({ ...current, manufacturingDetails }))} />
+          ) : null}
+          <AdvancedOptions title="Estimates, checklist and dependencies">
             <View style={styles.modalField}>
               <Text style={[styles.modalFieldLabel, { color: themeColors.subtleText }]}>
                 Traceability
@@ -302,10 +308,6 @@ export function TaskEditorModal({
                   ? `${edge.requiredCondition.kind}: ${edge.requiredCondition.value}` : edge.requiredState} · Remove
               </Text>
             ))}
-            {workTypesById[taskDraft.workTypeId]?.code === "manufacturing" ? (
-              <TaskManufacturingFields details={taskDraft.manufacturingDetails} processes={manufacturingProcesses}
-                materials={materials} onChange={manufacturingDetails => setTaskDraft(current => ({ ...current, manufacturingDetails }))} />
-            ) : null}
           </AdvancedOptions>
         </View>
       </View>

@@ -955,48 +955,6 @@ export const styles = StyleSheet.create({
   modalFieldInputMultiline: {
     minHeight: 92,
   },
-  profilePhotoField: {
-    gap: spacing.sm,
-  },
-  profilePhotoPicker: {
-    minHeight: 48,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.canvas,
-    paddingHorizontal: spacing.sm,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing.sm,
-  },
-  profilePhotoChooseButton: {
-    borderRadius: 4,
-    backgroundColor: statusToneColors.neutral.ink,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-  },
-  profilePhotoChooseButtonLabel: {
-    color: colors.white,
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  profilePhotoFileName: {
-    color: colors.ink,
-    flex: 1,
-  },
-  profilePhotoClearButton: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  profilePhotoClearButtonLabel: {
-    color: colors.ink,
-    fontWeight: "800",
-  },
   plannedDaysField: {
     gap: spacing.sm,
   },

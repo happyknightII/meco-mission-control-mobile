@@ -52,7 +52,8 @@ test("saving after a project change rejects stale people until eligible current-
   };
   rerender(undefined);
   act(() => result.current.openCreateTaskEditor());
-  expect(result.current.taskDraft.subsystemIds).toEqual(["current"]);
+  expect(result.current.taskDraft).toMatchObject({ subsystemIds: [], ownerId: "", mentorId: "" });
+  expect(result.current.subsystemOptions.map(item => item.id)).toEqual(["current"]);
   act(() => result.current.openEditTaskEditor({
     ...task, checklistItems: ["Cut, drill", "Check fit"], assigneeIds: ["current-owner", "returning"], subsystemIds: ["current"], mechanismIds: ["arm"], partInstanceIds: ["p1", "p2"], workstreamIds: ["current-stream"],
   }));

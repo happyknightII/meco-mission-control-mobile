@@ -124,12 +124,14 @@ export function InteractionNote({ steps }: { steps: string[] }) {
 
 export function AdvancedOptions({
   title = "Advanced options",
+  initiallyExpanded = false,
   children,
 }: {
   title?: string;
+  initiallyExpanded?: boolean;
   children: ReactNode;
 }) {
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(initiallyExpanded);
   const { colors: themeColors } = useAppTheme();
 
   return (

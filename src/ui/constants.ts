@@ -65,12 +65,6 @@ export const MATERIAL_CATEGORY_OPTIONS = MATERIAL_CATEGORIES.map((id) => ({
   name: id.charAt(0).toUpperCase() + id.slice(1),
 }));
 
-export const PART_SOURCE_OPTIONS: Option[] = [
-  { id: "Onshape", name: "Onshape" },
-  { id: "FRC Supplier", name: "FRC Supplier" },
-  { id: "COTS", name: "COTS" },
-];
-
 export const WORKLOG_SORT_OPTIONS: { id: WorkLogSortMode; name: string }[] = [
   { id: "recent", name: "Newest first" },
   { id: "oldest", name: "Oldest first" },

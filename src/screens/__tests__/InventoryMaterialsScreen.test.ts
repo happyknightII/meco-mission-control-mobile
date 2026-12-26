@@ -90,6 +90,7 @@ test("bin scans select local inventory and uncertain movements replay only once"
   const enter = (view: ReturnType<typeof screen>["view"]) => {
     fireEvent.changeText(view.getByLabelText("Quantity (sheet)"), "2");
     fireEvent.changeText(view.getByLabelText("Reason"), "Repair");
+    fireEvent.press(view.getByText("Link to task or project"));
     fireEvent.press(view.getByText("No linked task"));
     expect(view.queryByText("Repair 30")).toBeNull();
     fireEvent.press(view.getByText("Show more"));

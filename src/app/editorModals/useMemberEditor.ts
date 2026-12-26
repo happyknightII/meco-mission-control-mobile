@@ -15,7 +15,6 @@ export function useMemberEditor({ members, canMentorApprove, mutate }: Inputs) {
     const member = members.find((item) => item.id === id);
     if (member) openDraft(buildMemberDraft(member), id);
   };
-  const showPhotoNotice = () => setError("Paste a hosted image URL below. Mobile file upload is not available yet.");
   const save = async () => {
     if (!canMentorApprove) {
       setError("Only mentors can invite or edit people.");
@@ -78,5 +77,5 @@ export function useMemberEditor({ members, canMentorApprove, mutate }: Inputs) {
     complete(ok, "Could not confirm the member was deleted.");
   };
 
-  return { ...editor, open, edit, showPhotoNotice, save, remove };
+  return { ...editor, open, edit, save, remove };
 }

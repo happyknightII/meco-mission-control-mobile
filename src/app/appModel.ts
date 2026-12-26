@@ -149,17 +149,6 @@ export function buildScheduleEntries(
   ];
 }
 
-export function getPhotoFileName(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return "No image selected";
-  }
-
-  const withoutQuery = trimmed.split(/[?#]/)[0] ?? trimmed;
-  const fileName = withoutQuery.split("/").filter(Boolean).pop();
-  return fileName || "Selected image";
-}
-
 export function normalizeRequiredEmailDomain(domain: string | null | undefined) {
   return domain?.trim().toLowerCase().replace(/^@/, "") || REQUIRED_EMAIL_DOMAIN;
 }

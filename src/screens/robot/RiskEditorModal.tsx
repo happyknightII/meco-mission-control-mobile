@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Callout } from "../../ui/Callout";
-import { DropdownField, EditorModal, ModalField } from "../../ui/ui";
+import { AdvancedOptions, DropdownField, EditorModal, ModalField } from "../../ui/ui";
 import { ToggleField } from "../../ui/editorFieldWidgets";
 import type { Project, ResponsibleGroup, Risk, RiskCategory, RiskMutationPayload, RiskStatus, Subsystem, Task } from "../../types/domain";
 import type { ResponsiveScreenStyles } from "../types";
@@ -68,8 +68,10 @@ export function RiskEditorModal({ visible, appResponsiveStyles, risk, projects, 
       "open", "in-progress", "blocked", "resolved",
     ].map((value) => ({ id: value, name: value }))} /> : null}
     <ToggleField label="Blocks work" value={blocksWork} onToggle={setBlocksWork} />
-    <DropdownField label="Subsystem" value={subsystemId} onChange={setSubsystemId} clearLabel="No subsystem" options={subsystems.map((item) => ({ id: item.id, name: item.name }))} />
-    <DropdownField label="Owner group" value={ownerGroupId} onChange={setOwnerGroupId} clearLabel="Unassigned" options={groups.filter((item) => !item.isArchived).map((item) => ({ id: item.id, name: item.name }))} />
-    <DropdownField label="Mitigation task" value={mitigationTaskId} onChange={setMitigationTaskId} clearLabel="No mitigation task" options={tasks.map((item) => ({ id: item.id, name: item.title }))} />
+    <AdvancedOptions title="Assignment and mitigation" initiallyExpanded={Boolean(risk)}>
+      <DropdownField label="Subsystem" value={subsystemId} onChange={setSubsystemId} clearLabel="No subsystem" options={subsystems.map((item) => ({ id: item.id, name: item.name }))} />
+      <DropdownField label="Owner group" value={ownerGroupId} onChange={setOwnerGroupId} clearLabel="Unassigned" options={groups.filter((item) => !item.isArchived).map((item) => ({ id: item.id, name: item.name }))} />
+      <DropdownField label="Mitigation task" value={mitigationTaskId} onChange={setMitigationTaskId} clearLabel="No mitigation task" options={tasks.map((item) => ({ id: item.id, name: item.title }))} />
+    </AdvancedOptions>
   </EditorModal>;
 }

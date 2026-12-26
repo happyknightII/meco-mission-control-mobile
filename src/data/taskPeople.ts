@@ -16,10 +16,3 @@ export function eligibleTaskOwners(members: readonly Member[], projectSeasonId: 
 export function eligibleTaskMentors(members: readonly Member[], projectSeasonId: string | undefined) {
   return members.filter((member) => member.role === "mentor" && isMemberInProjectSeason(member, projectSeasonId));
 }
-
-export function getDefaultTaskPeople(members: readonly Member[], projectSeasonId: string | undefined) {
-  return {
-    ownerId: eligibleTaskOwners(members, projectSeasonId)[0]?.id ?? "",
-    mentorId: eligibleTaskMentors(members, projectSeasonId)[0]?.id ?? "",
-  };
-}

@@ -6,7 +6,9 @@ Expo/React Native mobile client for MECO Mission Control manufacturing, planning
 
 - On Home, tap **Log work** on a priority task, write a note, choose minutes or enter an exact duration, then save. Manual logs start with no duration. **Edit details** lets you change the task, date or linked participants. Missing task or member details open automatically. If a timer belongs to that task, the shortcut opens its time for review.
 - When logging a task, use **Follow-up** to send the same note as a help request or a QA request to a mentor. Choose **Flag missing parts** or check **Also flag missing parts** during QA to raise a help request without placing an order. Leads, mentors and admins can also create an unassigned task with a title. **Log only** is the default. The selected action and log sync together under one submission ID, including offline retries. QA requires unblocked work in progress and an active reviewer. Editing a synced log never creates another follow-up.
-- Enter a task title of at least three characters. The summary is optional.
+- New tasks need a title of at least three characters. Check the prefilled project, dates and work type. Owner, mentor and subsystem stay unassigned until chosen. **Summary, workstreams and links** includes part and schedule links. Manufacturing fields appear when applicable.
+- Pick milestone projects, subsystem mentors and part materials by name. Leave a new part number blank for the next catalog number. A subsystem can have no responsible engineer. Missing mentor assignments must be reviewed before saving.
+- Expand **Vendor quote** for purchase terms, **Link to task or project** for stock movements, **Assignment and mitigation** for risk links, or **Attendance and profile photo** for optional roster details.
 - Task workflow states: not started, in progress, waiting for QA, complete.
 - Task claiming, releasing, reassignment, blocker resolution, and QA handoff flows.
 - Each task queue section puts your meeting priorities first. The remaining tasks stay available in due-date order. Search, group visibility, and existing handoff notes still apply.

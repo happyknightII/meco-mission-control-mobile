@@ -343,11 +343,34 @@ test("subject-only QA stays separate from task requests through retries and fail
 test("accepted writes close drafts after failed refresh and stale purchase decisions refresh without replay", async () => {
   const view = render(createElement(App));
   await signIn();
+  act(() => screenProps().openCreatePurchaseEditor());
+  expect(view.queryByLabelText("Quote amount")).toBeNull();
+  fireEvent.press(view.getByText("Vendor quote"));
+  expect(view.getByLabelText("Quote amount")).toBeTruthy();
+  fireEvent.press(view.getByRole("button", { name: "Cancel" }));
+  act(() => screenProps().openCreateMemberEditor());
+  expect(view.queryByLabelText("Profile photo URL")).toBeNull();
+  fireEvent.press(view.getByText("Attendance and profile photo"));
+  expect(view.getByLabelText("Profile photo URL")).toBeTruthy();
+  fireEvent.press(view.getByRole("button", { name: "Cancel" }));
+  act(() => screenProps().openCreateSubsystemEditor());
+  fireEvent.changeText(view.getByLabelText("Name"), "Claw");
+  fireEvent.changeText(view.getByLabelText("Description"), "Pickup mechanism");
+  fireEvent.press(view.getByText("Subsystem mentors"));
+  const mentor = mecoSnapshot.members.find(member => member.role === "mentor")!;
+  fireEvent.press(view.getByRole("checkbox", { name: mentor.name }));
+  await act(async () => fireEvent.press(view.getByRole("button", { name: "Create subsystem" })));
+  const subsystem = request.mock.calls.find(([, path]) => path === "/api/subsystems")!;
+  expect(JSON.parse(String(subsystem[2]?.body))).toMatchObject({ responsibleEngineerId: null, mentorIds: [mentor.id] });
   act(() => taskProps().openCreateMilestoneEditor());
   fireEvent.changeText(view.getByLabelText("Title"), "Inspection deadline");
+  fireEvent.press(view.getByText("End time, details and projects"));
+  fireEvent.press(view.getByRole("checkbox", { name: mecoSnapshot.projects[0].name }));
   failRefresh = true;
   await act(async () => { fireEvent.press(view.getByRole("button", { name: "Create milestone" })); });
   expect(request.mock.calls.filter(([, path, init]) => path === "/api/milestones" && init?.method === "POST")).toHaveLength(1);
+  const milestone = request.mock.calls.find(([, path, init]) => path === "/api/milestones" && init?.method === "POST")!;
+  expect(JSON.parse(String(milestone[2]?.body)).projectIds).toEqual([mecoSnapshot.projects[0].id]);
   expect(view.queryByRole("button", { name: "Create milestone" })).toBeNull();
   expect(shell().syncError).toContain("Saved. Workspace refresh failed:");
 

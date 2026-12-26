@@ -1964,6 +1964,7 @@ export default function App() {
         <MilestoneEditorModal
           appResponsiveStyles={appResponsiveStyles}
           editor={milestoneEditor}
+          projectOptions={projectOptions}
         />
 
         <WorkLogEditorModal
@@ -1991,6 +1992,7 @@ export default function App() {
 
         <PartDefinitionEditorModal
           editor={partDefinitionEditor}
+          materials={materials}
           appResponsiveStyles={appResponsiveStyles}
         />
 

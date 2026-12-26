@@ -5,7 +5,7 @@ import type { EditorMode } from "../../ui/types";
 import { STATUS_LABELS } from "../../ui/constants";
 import { compareNullableDateStrings, localTodayDate } from "../../ui/helpers";
 import { hardDependentsOf } from "../../data/taskReadiness";
-import { eligibleTaskMentors, eligibleTaskOwners, getDefaultTaskPeople, isMemberInProjectSeason } from "../../data/taskPeople";
+import { eligibleTaskMentors, eligibleTaskOwners, isMemberInProjectSeason } from "../../data/taskPeople";
 import { ApiRequestError } from "../../data/api";
 import { getClientErrorMessage } from "../../app/appModel";
 import { buildTaskDraft, taskWriteFields, taskEditPatch, type TaskEditBaseline, type TaskDependencyDraft, selectTaskSubsystem, selectTaskMechanism, selectTaskPart, taskTargetSelection, type TaskDraft } from "./taskDraft";
@@ -80,13 +80,11 @@ export function useTaskEditor({ mechanisms, partInstances, projects, workTypes, 
     opening.current = { operationId: randomUUID() };
     const today = localTodayDate();
     const project = projects.find((item) => item.projectType === "robot") ?? projects[0];
-    const subsystem = project && subsystemsFor(project.id)[0];
     const availableWorkTypes = workTypes.filter((item) => item.isActive && item.projectType === project?.projectType);
     const workType = availableWorkTypes.find((item) => item.code === "planning") ?? availableWorkTypes[0];
-    const defaults = getDefaultTaskPeople(members, project?.seasonId);
     setActiveTaskId(null);
     setTaskDraft(buildTaskDraft({ projectId: project?.id ?? "", workTypeId: workType?.id ?? "", responsibleGroupId: groupsFor(project).find((group) => group.id === activeResponsibleGroupId)?.id ?? "",
-      subsystemIds: subsystem ? [subsystem.id] : [], ...defaults, startDate: today, dueDate: today }));
+      startDate: today, dueDate: today }));
     setTaskEditorError(null); setTaskDependencySearch(""); setTaskEditorMode("create");
   };
   const openEditTaskEditor = (task: Task) => {

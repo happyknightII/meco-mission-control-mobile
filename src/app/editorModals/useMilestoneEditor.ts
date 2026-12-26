@@ -1,6 +1,6 @@
 import { useEditorDraft } from "./useEditorDraft";
 import type { Milestone } from "../../types/domain";
-import { buildDateTime, compareDateTimes, datePortion, localTodayDate, timePortion } from "../../ui/helpers";
+import { buildDateTime, compareDateTimes, datePortion, localTodayDate, splitList, timePortion } from "../../ui/helpers";
 import { isValidDateInput, isValidTimeInput } from "../appModel";
 
 function buildDraft(milestone?: Milestone) {
@@ -39,7 +39,7 @@ export function useMilestoneEditor({ persist, remove }: Inputs) {
     }
     const type = draft.type as Milestone["type"];
     if (!["practice", "competition", "deadline", "internal-review", "demo"].includes(type)) { setError("Choose a milestone type."); return; }
-    const ok = await persist(id, { title: draft.title.trim(), type, startAt, endAt, description: draft.description.trim(), projectIds: draft.projectIdsText.split(",").map((v) => v.trim()).filter(Boolean) });
+    const ok = await persist(id, { title: draft.title.trim(), type, startAt, endAt, description: draft.description.trim(), projectIds: splitList(draft.projectIdsText) });
     complete(ok, "Could not confirm the milestone was saved. Your draft is still here.");
   };
   const deleteMilestone = async () => { if (!editor.id) return; const ok = await remove(editor.id); complete(ok, "Could not confirm the milestone was deleted."); };

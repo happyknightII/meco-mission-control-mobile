@@ -1,3 +1,5 @@
+import type { Option } from "../../ui/types";
+import { ParticipantField } from "../../ui/editorFieldWidgets";
 import { Callout } from "../../ui/Callout";
 import type { useMilestoneEditor } from "./useMilestoneEditor";
 
@@ -7,6 +9,7 @@ import { AdvancedOptions, DropdownField, EditorModal, ModalField } from "../../u
 import type { ResponsiveScreenStyles } from "../../screens/types";
 
 type MilestoneEditorModalProps = {
+  projectOptions: Option[];
   appResponsiveStyles: Pick<ResponsiveScreenStyles, "calloutBody" | "calloutBox" | "calloutTitle">;
   editor: ReturnType<typeof useMilestoneEditor>;
 };
@@ -14,6 +17,7 @@ type MilestoneEditorModalProps = {
 export function MilestoneEditorModal({
   appResponsiveStyles,
   editor,
+  projectOptions,
 }: MilestoneEditorModalProps) {
   const { draft, id, error, visible, close, save, deleteMilestone, updateDraft } = editor;
   return (
@@ -56,7 +60,7 @@ export function MilestoneEditorModal({
         placeholder="18:00"
         value={draft.startTime}
       />
-      <AdvancedOptions>
+      <AdvancedOptions title="End time, details and projects" initiallyExpanded={Boolean(id)}>
         <ModalField
           label="End date (optional, YYYY-MM-DD)"
           onChangeText={(value) => updateDraft({ endDate: value })}
@@ -76,12 +80,8 @@ export function MilestoneEditorModal({
           placeholder="Milestone details"
           value={draft.description}
         />
-        <ModalField
-          label="Project IDs (comma separated)"
-          onChangeText={(value) => updateDraft({ projectIdsText: value })}
-          placeholder="robot-project-id"
-          value={draft.projectIdsText}
-        />
+        <ParticipantField label="Projects" options={projectOptions} value={draft.projectIdsText}
+          onChange={value => updateDraft({ projectIdsText: value })} />
       </AdvancedOptions>
     </EditorModal>
   );

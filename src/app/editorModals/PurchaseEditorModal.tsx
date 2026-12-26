@@ -1,7 +1,7 @@
 import { Text } from "../../i18n";
 import { Callout } from "../../ui/Callout";
 import type { usePurchaseEditor } from "./usePurchaseEditor";
-import { DropdownField, EditorModal, ModalField } from "../../ui/ui";
+import { AdvancedOptions, DropdownField, EditorModal, ModalField } from "../../ui/ui";
 import type { ResponsiveScreenStyles } from "../../screens/types";
 
 type Props = { editor: ReturnType<typeof usePurchaseEditor>; appResponsiveStyles: Pick<ResponsiveScreenStyles, "calloutBody" | "calloutBox" | "calloutTitle"> };
@@ -44,8 +44,11 @@ export function PurchaseEditorModal({ editor, appResponsiveStyles }: Props) {
     <ModalField label="Item" onChangeText={(title) => updateDraft({ title })} placeholder="Item or service" value={draft.title} />
     {editor.receivesParts ? <Text>Receipts add individual parts.</Text> : draft.kind === "cots-goods" &&
       <DropdownField clearLabel="No stock update" label="Receive into material stock" onChange={(materialId) => updateDraft({ materialId })} options={materialOptions} placeholder="Select material" value={draft.materialId} />}
-    <DropdownField clearLabel="No vendor quote" label="Quoted vendor" onChange={editor.selectVendor} options={vendorOptions} placeholder="Select vendor" value={draft.vendorId} />
     <ModalField label={editor.wholeQuantity ? "Quantity (whole units, minimum 1)" : "Quantity (minimum 1)"} keyboardType={editor.wholeQuantity ? "number-pad" : "decimal-pad"} onChangeText={(quantity) => updateDraft({ quantity })} placeholder="1" value={draft.quantity} />
-    <ModalField label="Quote amount" keyboardType="decimal-pad" onChangeText={(amount) => updateDraft({ amount })} placeholder="0.00" value={draft.amount} />
+    <AdvancedOptions title={draft.vendorId ? "Vendor quote · " + (vendorOptions.find(v => v.id === draft.vendorId)?.name ?? "Unavailable vendor") : "Vendor quote"}
+      initiallyExpanded={Boolean(draft.vendorId || draft.amount)}>
+      <DropdownField clearLabel="No vendor quote" label="Quoted vendor" onChange={editor.selectVendor} options={vendorOptions} placeholder="Select vendor" value={draft.vendorId} />
+      <ModalField label="Quote amount" keyboardType="decimal-pad" onChangeText={(amount) => updateDraft({ amount })} placeholder="0.00" value={draft.amount} />
+    </AdvancedOptions>
   </EditorModal>;
 }

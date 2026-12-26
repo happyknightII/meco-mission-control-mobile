@@ -1,3 +1,4 @@
+import { ParticipantField } from "../../ui/editorFieldWidgets";
 import { Callout } from "../../ui/Callout";
 import type { useSubsystemEditor } from "./useSubsystemEditor";
 
@@ -53,13 +54,9 @@ export function SubsystemEditorModal({
         placeholder="Select responsible engineer"
         value={editor.draft.responsibleEngineerId}
       />
-      <AdvancedOptions>
-        <ModalField
-          label="Mentor IDs (comma separated)"
-          onChangeText={(value) => editor.updateDraft({ mentorIdsText: value })}
-          placeholder="jordan,riley"
-          value={editor.draft.mentorIdsText}
-        />
+      <AdvancedOptions title="Subsystem mentors" initiallyExpanded={Boolean(editor.draft.mentorIdsText)}>
+        <ParticipantField label="Mentors" options={editor.mentorOptions} value={editor.draft.mentorIdsText}
+          onChange={value => editor.updateDraft({ mentorIdsText: value })} />
       </AdvancedOptions>
     </EditorModal>
   );
