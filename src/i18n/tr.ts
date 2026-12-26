@@ -1,4 +1,6 @@
 export const tr = {
+  "Add to Google Calendar": "Google Takvim’e ekle",
+  "Cannot open Google Calendar.": "Google Takvim açılamıyor.",
   Home: "Ana sayfa",
   Tasks: "Görevler",
   Worklogs: "Çalışma kayıtları",

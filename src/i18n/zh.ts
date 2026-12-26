@@ -1,4 +1,6 @@
 export const zh = {
+  "Add to Google Calendar": "添加到 Google 日历",
+  "Cannot open Google Calendar.": "无法打开 Google 日历。",
   Home: "主页",
   Tasks: "任务",
   Worklogs: "工时记录",

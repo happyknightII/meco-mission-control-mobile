@@ -9,6 +9,7 @@ Expo/React Native mobile client for MECO Mission Control manufacturing, planning
 - Task workflow states: not started, in progress, waiting for QA, complete.
 - Task claiming, releasing, reassignment, blocker resolution, and QA handoff flows.
 - Meeting-linked daily attendance and work-log visibility.
+- Tap **Add to Google Calendar** in Agenda or Calendar for meetings with a start and end time. Google opens a draft with the title, times and location. Notes and attendance stay in Mission Control. Save the draft in Google to keep a one-time copy. Later schedule changes do not update the copy.
 - In Materials or Tools, scan a web bin label or search manually by name or `#material-id`. Scans select local records only. Camera support requires a new native build.
 - Start a timer without leaving the task card. Tap Stop & review there or in Activity to pause and prefill the task, member and elapsed minutes. Closing the draft keeps the paused timer and original work date. Editing a log or syncing work from a previous day leaves task ownership and status unchanged. Tap the clock for pause, resume or discard. Activity also supports unassigned timers. Enter minutes (minimum one) or tap a preset. Notes are optional. Logs retain decimal hours on the wire and support offline draft retry.
 - Mentors and admins can receive an outstanding order from Purchases or its matching material bin. Confirm actual quantity and location, including partial deliveries. A retry reuses the same receipt ID. Check receipt history before discarding an unresolved attempt.

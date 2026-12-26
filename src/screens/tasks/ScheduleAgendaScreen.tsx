@@ -19,6 +19,7 @@ import {
 } from "../../ui/ui";
 import type { MilestoneSortField } from "../../ui/types";
 
+import { MeetingCalendarLink } from "./MeetingCalendarLink";
 import type { TaskScreenProps } from "./taskScreenTypes";
 
 type ScheduleAgendaScreenProps = Pick<TaskScreenProps,
@@ -167,6 +168,7 @@ export function ScheduleAgendaScreen(props: ScheduleAgendaScreenProps) {
           <Text style={[styles.queueMetaLine, appResponsiveStyles.metaLine]}>{entry.recordType} · {entry.type} · {entry.startDateTime ? formatDateTime(entry.startDateTime) : entry.dateLabel || "Date unknown"}{entry.endAt ? ` – ${formatDateTime(entry.endAt)}` : ""}</Text>
           <Text style={[styles.queueMetaLine, appResponsiveStyles.metaLine]}>{[item.project, entry.location].filter(Boolean).join(" · ") || "All projects"}</Text>
           {!!entry.description && <Text selectable>{entry.description}</Text>}
+          <MeetingCalendarLink entry={entry} />
         </View>;
         return entry.recordType === "milestone"
           ? <Pressable key={`${entry.recordType}:${entry.id}`} onPress={() => openEditMilestoneEditor(entry)}>{content}</Pressable>

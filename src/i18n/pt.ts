@@ -1,4 +1,6 @@
 export const pt = {
+  "Add to Google Calendar": "Adicionar ao Google Agenda",
+  "Cannot open Google Calendar.": "Não foi possível abrir o Google Agenda.",
   Home: "Início",
   Tasks: "Tarefas",
   Worklogs: "Registros",

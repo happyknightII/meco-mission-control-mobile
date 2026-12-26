@@ -1,4 +1,6 @@
 export const ar = {
+  "Add to Google Calendar": "إضافة إلى تقويم Google",
+  "Cannot open Google Calendar.": "تعذّر فتح تقويم Google.",
   Home: "الرئيسية",
   Tasks: "المهام",
   Worklogs: "سجلات العمل",

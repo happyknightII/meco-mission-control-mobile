@@ -1,4 +1,6 @@
 export const de = {
+  "Add to Google Calendar": "Zu Google Kalender hinzufügen",
+  "Cannot open Google Calendar.": "Google Kalender kann nicht geöffnet werden.",
   Home: "Start",
   Tasks: "Aufgaben",
   Worklogs: "Arbeitsprotokolle",

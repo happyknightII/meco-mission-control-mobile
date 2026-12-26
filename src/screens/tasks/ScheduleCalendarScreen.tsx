@@ -8,6 +8,7 @@ import { styles } from "../../ui/styles";
 import { ActionButton } from "../../ui/ActionButton";
 import { EmptyState, WorkspacePanel } from "../../ui/ui";
 import { useAppTheme } from "../../ui/themeContext";
+import { MeetingCalendarLink } from "./MeetingCalendarLink";
 import type { TaskScreenProps } from "./taskScreenTypes";
 import type { Task } from "../../types/domain";
 
@@ -90,6 +91,7 @@ export function ScheduleCalendarScreen({ appResponsiveStyles, events, tasks, mem
             {entry.location ? " · " + entry.location : ""}
           </Text>
           {!!entry.description && <Text selectable>{entry.description}</Text>}
+          <MeetingCalendarLink entry={entry} />
         </View>;
         return entry.recordType === "milestone"
           ? <Pressable key={`${entry.recordType}:${entry.id}`} onPress={() => openEditMilestoneEditor(entry)}>{content}</Pressable>

@@ -1,4 +1,6 @@
 export const fr = {
+  "Add to Google Calendar": "Ajouter à Google Agenda",
+  "Cannot open Google Calendar.": "Impossible d’ouvrir Google Agenda.",
   Home: "Accueil",
   Tasks: "Tâches",
   Worklogs: "Journaux",

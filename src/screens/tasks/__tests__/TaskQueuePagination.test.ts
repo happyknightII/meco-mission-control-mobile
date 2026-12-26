@@ -1,4 +1,5 @@
 import { createElement } from "react";
+import { Linking } from "react-native";
 import { fireEvent, render } from "@testing-library/react-native";
 import { ScheduleAgendaScreen } from "../ScheduleAgendaScreen";
 import { ScheduleCalendarScreen } from "../ScheduleCalendarScreen";
@@ -123,11 +124,24 @@ test("search and owner filters reset pagination and both reset controls restore 
   }));
   expect(calendar.getByText(/Room 12/)).toBeTruthy();
   expect(calendar.getByText("Bring intake jig")).toBeTruthy();
+  expect(calendar.queryByRole("link")).toBeNull();
   calendar.unmount();
+  const start = new Date(localTodayDate() + "T16:00:00");
+  const end = new Date(start.getTime() + 7200000);
+  const timed = { ...events[0], title: "Build & QA #1", startDateTime: start.toISOString(), endAt: end.toISOString() };
   const agenda = render(createElement(ScheduleAgendaScreen, {
-    ...queueProps(0), events, projects: [], tasks: [makeTask({ id: "elsewhere", title: "Unrelated", dueDate: localTodayDate() })],
+    ...queueProps(0), events: [timed], projects: [], tasks: [makeTask({ id: "elsewhere", title: "Unrelated", dueDate: localTodayDate() })],
     milestoneSearch: "room 12", milestoneSortField: "startDateTime", milestoneSortOrder: "asc", milestoneTypeFilter: "all", isCompactLayout: true,
   }));
   expect(agenda.getByText("Bring intake jig")).toBeTruthy();
   expect(agenda.queryByText("Unrelated")).toBeNull();
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  fireEvent.press(agenda.getByRole("link", { name: "Add to Google Calendar" }));
+  const url = new URL(open.mock.calls[0][0]);
+  open.mockRestore();
+  expect(url.origin).toBe("https://calendar.google.com");
+  expect(url.searchParams.get("text")).toBe(timed.title);
+  expect(url.searchParams.get("location")).toBe(timed.location);
+  expect(url.searchParams.get("dates")).toBe([start, end].map(d => d.toISOString().slice(0, 19).replace(/[-:]/g, "") + "Z").join("/"));
+  expect(url.searchParams.has("details")).toBe(false);
 });

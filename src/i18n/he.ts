@@ -1,4 +1,6 @@
 export const he = {
+  "Add to Google Calendar": "הוספה ליומן Google",
+  "Cannot open Google Calendar.": "לא ניתן לפתוח את יומן Google.",
   Home: "בית",
   Tasks: "משימות",
   Worklogs: "יומני עבודה",
