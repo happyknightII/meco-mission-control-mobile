@@ -128,6 +128,21 @@ test("refresh reconciles a timer's lost reply with the corrected server log afte
     expect(taskProps().queue.taskSummary).toContainEqual({ label: "Logged", value: "1h" });
     expect(screenProps().syncError).toBeNull();
     request.mockImplementation(normal);
+    act(() => screenProps().openCreateWorkLogEditor());
+    const note = `Spent 12 min on ${task.title}. Missing bolts, need QA.`;
+    fireEvent.changeText(view.getByLabelText("Notes"), note);
+    expect(view.getByLabelText("Minutes").props.value).toBe("");
+    expect(view.getByRole("button", { name: "Task: No task" })).toBeTruthy();
+    fireEvent.press(view.getByText("Use 12 min"));
+    fireEvent.press(view.getByText("Use task · " + task.title));
+    expect(view.getByRole("button", { name: "Follow-up: Log only" })).toBeTruthy();
+    fireEvent.press(view.getByText("Suggested · Request QA and flag missing parts"));
+    expect(view.getByRole("checkbox", { name: "Also flag missing parts", checked: true })).toBeTruthy();
+    fireEvent.changeText(view.getByLabelText("Notes"), "Spent 20 min on testing. Need help.");
+    expect(view.getByLabelText("Minutes").props.value).toBe("12");
+    expect(view.queryByText("Use 20 min")).toBeNull();
+    expect(view.getByRole("button", { name: "Log + QA + parts" })).toBeTruthy();
+    fireEvent.press(view.getByRole("button", { name: "Cancel" }));
     act(() => screenProps().openCreateWorkLogEditor(task.id));
     expect(view.queryByRole("checkbox", { name: actor.name })).toBeNull();
     expect(view.queryByLabelText("Date (YYYY-MM-DD)")).toBeNull();
@@ -506,6 +521,8 @@ test("timer survives cancellation and local save failures until its own work log
       act(() => shell().onSelectTab("home"));
     }
     act(() => screenProps().openWorkLogFromTimer());
+    fireEvent.changeText(view.getByLabelText("Notes"), "Spent 15 min checking wiring");
+    expect(view.queryByText("Use 15 min")).toBeNull();
     expect(view.getByLabelText("Minutes").props.value).toBe("42");
     expect(view.getByRole("button", { name: "Task: No task" })).toBeTruthy();
     fireEvent.press(view.getByRole("button", { name: "Cancel" }));

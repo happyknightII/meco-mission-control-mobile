@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { mentionedTask, noteMinutes, suggestedAction } from "../../../contracts/platform/workNote";
+import type { Task } from "../../types/domain";
 import { Text } from "../../i18n";
 import type { workLogActions } from "./workLogActions";
 import type { PendingWorkLogDraft, WorkLogFollowUp } from "../../services/workLogDraftSync";
@@ -28,7 +30,7 @@ type WorkLogEditorModalProps = {
   syncedPhoto?: string;
   setWorkLogDraft: Dispatch<SetStateAction<WorkLogDraft>>;
   setWorkLogError: (value: string | null) => void;
-  taskOptions: Option[];
+  tasks: Task[];
   memberOptions: Option[];
   workLogDraft: WorkLogDraft;
   workLogEditorMode: EditorMode | null;
@@ -45,7 +47,7 @@ export function WorkLogEditorModal({
   onSave,
   setWorkLogDraft,
   setWorkLogError,
-  taskOptions,
+  tasks,
   memberOptions,
   workLogDraft,
   workLogEditorMode,
@@ -54,7 +56,7 @@ export function WorkLogEditorModal({
   const [showDetails, setShowDetails] = useState(!workLogDraft.participantIdsText);
   const [showExtras, setShowExtras] = useState(false);
   const compact = workLogEditorMode === "create" && !showDetails;
-  const task = compact && taskOptions.find(option => option.id === workLogDraft.taskId);
+  const task = compact && tasks.find(item => item.id === workLogDraft.taskId);
   const participant = compact && memberOptions.find(option => option.id === workLogDraft.participantIdsText);
   const [capture, setCapture] = useState<string>();
   const [removed, setRemoved] = useState(false);
@@ -63,11 +65,33 @@ export function WorkLogEditorModal({
     setWorkLogError(null);
     setFollowUp(next);
   };
+  const selectTask = (taskId: string) => {
+    if (taskId !== workLogDraft.taskId) changeFollowUp();
+    setWorkLogDraft(current => ({ ...current, taskId }));
+  };
+  const setMinutes = (minutes: string) => {
+    setWorkLogError(null);
+    setWorkLogDraft(current => ({ ...current, minutes }));
+  };
+  const note = workLogEditorMode === "create" ? workLogDraft.notes.trim() : "";
+  const minutesHint = note && !workLogDraft.minutes && noteMinutes(note);
+  const taskHint = note && !workLogDraft.taskId && mentionedTask(note, tasks);
+  const actionAvailable = (kind: WorkLogFollowUp["kind"]) => !!actions?.options.some(option => option.id === kind);
+  const hint = note && actions && !followUp && suggestedAction(note, actionAvailable("qa"), actionAvailable("task"));
+  const actionLabel = hint === "both" ? "Request QA and flag missing parts" : actions?.options.find(option => option.id === hint)?.name;
+  const chooseAction = (kind: string) => {
+    if (kind === followUp?.kind) return;
+    const next = note.match(/\b(?:next(?: step)?|todo|follow[ -]?up)\s*[:–-]\s*([^\n]+)/i);
+    if (kind === "both") changeFollowUp({ kind: "qa", mentorId: "", parts: true });
+    else if (kind === "qa") changeFollowUp({ kind, mentorId: "" });
+    else if (kind === "task") changeFollowUp({ kind, title: next?.[1].trim().slice(0, 100) ?? "" });
+    else changeFollowUp(kind === "help" || kind === "parts" ? { kind } : undefined);
+  };
   const uploadedPhoto = attachment?.payload.photoUrl || syncedPhoto;
   const uploading = capture || (!removed && attachment?.localPhoto);
   const save = () => {
     if (followUp) {
-      if (!actions?.options.some(option => option.id === followUp.kind)) {
+      if (!actions || !actionAvailable(followUp.kind)) {
         return setWorkLogError("This follow-up is unavailable. Choose another action or save the log only.");
       }
       if (workLogDraft.notes.trim().length < 2) return setWorkLogError("Add a note of at least two characters.");
@@ -110,13 +134,23 @@ export function WorkLogEditorModal({
         placeholder="What changed? What should happen next?"
         value={workLogDraft.notes}
       />
+      {(minutesHint || taskHint || hint) ? (
+        <View style={styles.quickActionRow}>
+          {minutesHint ? <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => setMinutes(minutesHint)}>
+            {`Use ${minutesHint} min`}
+          </ActionButton> : null}
+          {taskHint ? <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => selectTask(taskHint.id)}>
+            {`Use task · ${taskHint.title}`}
+          </ActionButton> : null}
+          {hint && actionLabel ? <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => chooseAction(hint)}>
+            {`Suggested · ${actionLabel}`}
+          </ActionButton> : null}
+        </View>
+      ) : null}
       <ModalField
         label="Minutes"
         keyboardType="decimal-pad"
-        onChangeText={(value) => {
-          setWorkLogError(null);
-          setWorkLogDraft((current) => ({ ...current, minutes: value }));
-        }}
+        onChangeText={setMinutes}
         placeholder="Enter minutes or choose below"
         value={workLogDraft.minutes}
       />
@@ -124,10 +158,7 @@ export function WorkLogEditorModal({
         {[5, 10, 15, 30, 60].map(minutes => (
           <ActionButton
             key={minutes}
-            onPress={() => {
-              setWorkLogError(null);
-              setWorkLogDraft(current => ({ ...current, minutes: String(minutes) }));
-            }}
+            onPress={() => setMinutes(String(minutes))}
             variant="quick"
             responsiveStyles={appResponsiveStyles}
           >
@@ -135,22 +166,19 @@ export function WorkLogEditorModal({
           </ActionButton>
         ))}
       </View>
-      {(!task || !participant) && (
+      {workLogEditorMode && (!task || !participant) && (
         <DropdownField
           clearLabel="No task"
           label="Task"
-          onChange={(value) => {
-            if (value !== workLogDraft.taskId) changeFollowUp();
-            setWorkLogDraft((current) => ({ ...current, taskId: value }));
-          }}
-          options={taskOptions}
+          onChange={selectTask}
+          options={tasks.map(item => ({ id: item.id, name: item.title }))}
           placeholder="Select task"
           value={workLogDraft.taskId}
         />
       )}
       {participant ? (
         <ActionButton variant="quick" responsiveStyles={appResponsiveStyles} onPress={() => setShowDetails(true)}>
-          {`${task ? task.name + " · " : ""}${participant.name} · ${workLogDraft.date} · Edit details`}
+          {`${task ? task.title + " · " : ""}${participant.name} · ${workLogDraft.date} · Edit details`}
         </ActionButton>
       ) : <>
         <ModalField
@@ -174,11 +202,7 @@ export function WorkLogEditorModal({
       {(workLogEditorMode === "create" || attachment) && (actions || followUp) && <>
         <DropdownField label="Follow-up" clearLabel="Log only" placeholder="Action unavailable"
           options={actions?.options ?? []} value={followUp?.kind ?? ""}
-          onChange={kind => {
-            if (kind === followUp?.kind) return;
-            changeFollowUp(kind === "qa" ? { kind, mentorId: "" } : kind === "task" ? { kind, title: "" }
-              : kind === "help" || kind === "parts" ? { kind } : undefined);
-          }}
+          onChange={chooseAction}
         />
         {followUp?.kind === "qa" && <>
           <DropdownField label="QA mentor" options={actions?.mentors ?? []}

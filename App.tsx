@@ -1914,7 +1914,7 @@ export default function App() {
     discardPausedWorkLogTimer: workTimer.discardPaused,
   };
   const renderEditorModals = () => {
-    const taskOptions = tasks.map((task) => ({ id: task.id, name: task.title }));
+    const taskOptions = qaEditor.visible ? tasks.map((task) => ({ id: task.id, name: task.title })) : [];
     const memberOptions = members.map((member) => ({ id: member.id, name: member.name }));
     const logTask = workLogEditorMode && taskById[workLogDraft.taskId];
     const selectedProject = projectsById[taskEditor.taskDraft.projectId];
@@ -1979,7 +1979,7 @@ export default function App() {
           onSave={saveWorkLogDraft}
           setWorkLogDraft={setWorkLogDraft}
           setWorkLogError={setWorkLogError}
-          taskOptions={taskOptions}
+          tasks={tasks}
           workLogDraft={workLogDraft}
           workLogEditorMode={workLogEditorMode}
           workLogError={workLogError}
