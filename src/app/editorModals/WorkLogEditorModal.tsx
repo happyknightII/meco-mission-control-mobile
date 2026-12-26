@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Text } from "../../i18n";
-import type { PendingWorkLogDraft } from "../../services/workLogDraftSync";
+import type { workLogActions } from "./workLogActions";
+import type { PendingWorkLogDraft, WorkLogFollowUp } from "../../services/workLogDraftSync";
 import { WorkPhotoCapture } from "./WorkPhotoCapture";
 import { Callout } from "../../ui/Callout";
 import { ActionButton } from "../../ui/ActionButton";
@@ -21,7 +22,8 @@ type WorkLogEditorModalProps = {
   >;
   deleteWorkLogDraft: () => void;
   onCancel: () => void;
-  onSave: (uri?: string, remove?: boolean) => Promise<void>;
+  onSave: (uri?: string, remove?: boolean, followUp?: WorkLogFollowUp) => Promise<void>;
+  actions: ReturnType<typeof workLogActions>;
   attachment?: PendingWorkLogDraft;
   syncedPhoto?: string;
   setWorkLogDraft: Dispatch<SetStateAction<WorkLogDraft>>;
@@ -36,6 +38,7 @@ type WorkLogEditorModalProps = {
 export function WorkLogEditorModal({
   appResponsiveStyles,
   attachment,
+  actions,
   syncedPhoto,
   deleteWorkLogDraft,
   onCancel,
@@ -50,14 +53,37 @@ export function WorkLogEditorModal({
 }: WorkLogEditorModalProps) {
   const [capture, setCapture] = useState<string>();
   const [removed, setRemoved] = useState(false);
+  const [followUp, setFollowUp] = useState(attachment?.payload.followUp);
+  const changeFollowUp = (next?: WorkLogFollowUp) => {
+    setWorkLogError(null);
+    setFollowUp(next);
+  };
   const uploadedPhoto = attachment?.payload.photoUrl || syncedPhoto;
   const uploading = capture || (!removed && attachment?.localPhoto);
+  const save = () => {
+    if (followUp) {
+      if (!actions?.options.some(option => option.id === followUp.kind)) {
+        return setWorkLogError("This follow-up is unavailable. Choose another action or save the log only.");
+      }
+      if (workLogDraft.notes.trim().length < 2) return setWorkLogError("Add a note of at least two characters.");
+      if (followUp.kind === "qa" && !actions.mentors.some(mentor => mentor.id === followUp.mentorId)) {
+        return setWorkLogError("Choose an active mentor for QA.");
+      }
+      if (followUp.kind === "task" && followUp.title.trim().length < 3) {
+        return setWorkLogError("Enter a task title of at least three characters.");
+      }
+    }
+    return onSave(capture, removed, followUp?.kind === "task" ? { kind: "task", title: followUp.title.trim() } : followUp);
+  };
+  const saveLabel = followUp?.kind === "qa" ? "Log & request QA" : followUp?.kind === "help" ? "Log & ask for help"
+    : followUp?.kind === "task" ? "Log & create task" : uploading ? "Save & upload photo"
+    : workLogEditorMode === "edit" ? "Update work log" : "Create work log";
   return (
     <EditorModal
       onCancel={onCancel}
       onDelete={workLogEditorMode === "edit" ? deleteWorkLogDraft : undefined}
-      onSave={() => onSave(capture, removed)}
-      saveLabel={uploading ? "Save & upload photo" : workLogEditorMode === "edit" ? "Update work log" : "Create work log"}
+      onSave={save}
+      saveLabel={saveLabel}
       title={workLogEditorMode === "edit" ? "Edit work log" : "Create work log"}
       visible={Boolean(workLogEditorMode)}
     >
@@ -72,7 +98,7 @@ export function WorkLogEditorModal({
         clearLabel="No task"
         label="Task"
         onChange={(value) => {
-          setWorkLogError(null);
+          if (value !== workLogDraft.taskId) changeFollowUp();
           setWorkLogDraft((current) => ({ ...current, taskId: value }));
         }}
         options={taskOptions}
@@ -151,6 +177,20 @@ export function WorkLogEditorModal({
         placeholder="What changed? What should happen next?"
         value={workLogDraft.notes}
       />
+      {(workLogEditorMode === "create" || attachment) && (actions || followUp) && <>
+        <DropdownField label="Follow-up" clearLabel="Log only" placeholder="Action unavailable"
+          options={actions?.options ?? []} value={followUp?.kind ?? ""}
+          onChange={kind => {
+            if (kind === followUp?.kind) return;
+            changeFollowUp(kind === "qa" ? { kind, mentorId: "" } : kind === "task" ? { kind, title: "" }
+              : kind === "help" ? { kind } : undefined);
+          }}
+        />
+        {followUp?.kind === "qa" && <DropdownField label="QA mentor" options={actions?.mentors ?? []}
+          value={followUp.mentorId} onChange={mentorId => changeFollowUp({ kind: "qa", mentorId })} />}
+        {followUp?.kind === "task" && <ModalField label="Follow-up title" placeholder="What needs doing?" value={followUp.title}
+          onChangeText={title => changeFollowUp({ kind: "task", title })} />}
+      </>}
       {workLogEditorMode === "create" && <WorkPhotoCapture uri={capture} change={setCapture} />}
       {!removed && (attachment?.localPhoto || uploadedPhoto) && (
         <ActionButton variant="quick" responsiveStyles={{}} onPress={() => setRemoved(true)}>

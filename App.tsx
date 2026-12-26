@@ -129,6 +129,7 @@ import { useQaReportEditor } from "./src/app/editorModals/useQaReportEditor";
 import { QaReportEditorModal } from "./src/app/editorModals/QaReportEditorModal";
 import { SubsystemEditorModal } from "./src/app/editorModals/SubsystemEditorModal";
 import { TaskEditorModal } from "./src/screens/tasks/TaskEditorModal";
+import { workLogActions } from "./src/app/editorModals/workLogActions";
 import { WorkLogEditorModal } from "./src/app/editorModals/WorkLogEditorModal";
 
 import { appThemes, type AppThemeName } from "./src/theme";
@@ -136,8 +137,10 @@ import type { AppScreenProps } from "./src/screens/types";
 import {
   enqueuePendingWorkLogDraft,
   isRecordedWorkLog,
+  normalizeWorkLogDraftPayload,
   submittedByMember,
   removePendingWorkLogDraft,
+  type WorkLogFollowUp,
 } from "./src/services/workLogDraftSync";
 import {
   clearPersistedAuthSession,
@@ -438,6 +441,8 @@ export default function App() {
       }
       return receipt;
     }, async (draft) => {
+      // A follow-up and its work log are one command. Do not change task status after the receipt.
+      if (draft.payload.followUp) return;
       const task = workspace.getSnapshot().tasks.find((candidate) => candidate.id === draft.payload.taskId);
       if (task && draft.payload.date === localTodayDate()) await startTaskRef.current(task, { openWorkLog: false });
     }, (failure) => classifyMobileAuthError(failure, "authenticated") === "expired-session", getClientErrorMessage,
@@ -1427,7 +1432,7 @@ export default function App() {
 
   useEffect(() => { closeWorkLogEditor(); }, [workLogQueue]);
 
-  const saveWorkLogDraft = async (captureUri?: string, removeAttachment = false) => {
+  const saveWorkLogDraft = async (captureUri?: string, removeAttachment = false, followUp?: WorkLogFollowUp) => {
     const participants = splitList(workLogDraft.participantIdsText);
     if (participants.some((id) => !membersById[id])) {
       setWorkLogError("Choose participants from the current roster."); return;
@@ -1456,13 +1461,18 @@ export default function App() {
       hours: parsedHours,
       participantIds: participants,
       notes,
+      ...(followUp && { followUp }),
     };
 
     if (!activeWorkLogId || !activeWorkLogDraftOwnerKey) return;
     const local = workLogQueue.getSnapshot().find(item => item.id === activeWorkLogId);
     if (workLogEditorMode === "edit" && !local) {
       const current = workLogs.find(item => item.id === activeWorkLogId);
-      if (current?.photoUrl && current.taskId !== payload.taskId && !removeAttachment) {
+      if (!current || followUp) {
+        setWorkLogError("Refresh to confirm this submission before editing it.");
+        return;
+      }
+      if (current.photoUrl && current.taskId !== payload.taskId && !removeAttachment) {
         setWorkLogError("Unlink the photo before changing tasks.");
         return;
       }
@@ -1487,7 +1497,7 @@ export default function App() {
             throw new Error("Remove the photo before changing tasks.");
           }
           return current.map(item => item !== pending ? item : {
-            ...item, localPhoto, payload: { ...payload, photoUrl }, rejected: undefined,
+            ...item, localPhoto, payload: normalizeWorkLogDraftPayload({ ...payload, photoUrl }), rejected: undefined,
             error: undefined, status: "pending" as const, attemptCount: 0,
           });
         }
@@ -1906,6 +1916,7 @@ export default function App() {
   const renderEditorModals = () => {
     const taskOptions = tasks.map((task) => ({ id: task.id, name: task.title }));
     const memberOptions = members.map((member) => ({ id: member.id, name: member.name }));
+    const logTask = workLogEditorMode && taskById[workLogDraft.taskId];
     const selectedProject = projectsById[taskEditor.taskDraft.projectId];
     const taskOwnerOptions = eligibleTaskOwners(members, selectedProject?.seasonId).map((member) => ({ id: member.id, name: member.name }));
     const taskMentorOptions = eligibleTaskMentors(members, selectedProject?.seasonId).map((member) => ({ id: member.id, name: member.name }));
@@ -1959,6 +1970,7 @@ export default function App() {
           key={activeWorkLogId}
           syncedPhoto={workLogEditorMode === "edit" ? workLogs.find(item => item.id === activeWorkLogId)?.photoUrl : undefined}
           attachment={pendingWorkLogDrafts.find(item => item.id === activeWorkLogId)}
+          actions={logTask ? workLogActions(logTask, projectsById[logTask.projectId]?.seasonId, signedInMember, members, qaRequests, sessionUser?.role) : null}
           memberOptions={memberOptions}
           appResponsiveStyles={appResponsiveStyles}
           deleteWorkLogDraft={deleteWorkLogDraft}

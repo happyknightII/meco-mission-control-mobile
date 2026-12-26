@@ -5,6 +5,7 @@ Expo/React Native mobile client for MECO Mission Control manufacturing, planning
 ## What this repo covers
 
 - Mobile dashboard for subsystem status, blockers, and priority work.
+- When logging a task, use **Follow-up** to send the same note as a help request or a QA request to a mentor. Leads, mentors and admins can also create an unassigned task with a title. **Log only** is the default. The selected action and log sync together under one submission ID, including offline retries. QA requires unblocked work in progress and an active reviewer. Editing a synced log never creates another follow-up.
 - Enter a task title of at least three characters. The summary is optional.
 - Task workflow states: not started, in progress, waiting for QA, complete.
 - Task claiming, releasing, reassignment, blocker resolution, and QA handoff flows.

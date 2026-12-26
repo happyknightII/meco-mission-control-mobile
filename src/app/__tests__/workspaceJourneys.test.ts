@@ -77,7 +77,7 @@ const restoredSession = {
 
 test("refresh reconciles a timer's lost reply with the corrected server log after reopen", async () => {
   const actor = { ...mecoSnapshot.members[0], email: restoredSession.user.email };
-  const payload = { date: "2026-12-01", hours: 1, notes: "Timed work", taskId: task.id, participantIds: [actor.id] };
+  const payload = { date: "2026-12-01", hours: 1, followUp: { kind: "help" as const }, notes: "Timed work", taskId: task.id, participantIds: [actor.id] };
   const id = "paused-timer-recovery";
   const ownerKey = getWorkLogDraftOwnerKey(resolveApiBaseUrl(), restoredSession.user)!;
   const { drafts } = enqueuePendingWorkLogDraft([], payload, new Date(), { ownerKey, submissionId: id });
@@ -90,14 +90,15 @@ test("refresh reconciles a timer's lost reply with the corrected server log afte
   const confirmed = new Promise<void>(resolve => { release = resolve; });
   request.mockImplementation(async (base, path, init, ...rest) => {
     if (path === "/api/work-logs" && init?.method === "POST") {
-      expect(JSON.parse(String(init.body)).submissionId).toBe(id);
+      expect(JSON.parse(String(init.body))).toMatchObject({ submissionId: id, followUp: payload.followUp });
       committed = true;
       throw new Error("Connection closed before reply");
     }
     const result = await normal(base, path, init, ...rest);
     if (path !== "/api/bootstrap") return result;
     if (committed) await confirmed;
-    return { ...result as object, members: [actor], workLogs: committed ? [{
+    return { ...result as object, members: [actor, mecoSnapshot.members.find(m => m.role === "mentor")!],
+      tasks: [{ ...task, ownerId: actor.id, status: "in-progress" }], workLogs: committed ? [{
       ...payload, id: "saved", submissionId: id, createdById: actor.id, notes: "Corrected by mentor",
     }] : [] };
   });
@@ -126,6 +127,22 @@ test("refresh reconciles a timer's lost reply with the corrected server log afte
     expect(screenProps().workLogBrowse.summary).toContainEqual({ label: "Tracked hours", value: "0h" });
     expect(taskProps().queue.taskSummary).toContainEqual({ label: "Logged", value: "1h" });
     expect(screenProps().syncError).toBeNull();
+    request.mockImplementation(normal);
+    act(() => screenProps().openCreateWorkLogEditor(task.id));
+    fireEvent.press(view.getByText("15 min"));
+    fireEvent.press(view.getByRole("button", { name: "Follow-up: Log only" }));
+    expect(view.queryByText("Create follow-up task")).toBeNull();
+    fireEvent.press(view.getByRole("button", { name: "Request QA" }));
+    fireEvent.changeText(view.getByLabelText("Notes"), "Check hole spacing");
+    fireEvent.press(view.getByRole("button", { name: "QA mentor: Select an option" }));
+    fireEvent.press(view.getByRole("button", { name: "Jordan Lee" }));
+    await act(async () => fireEvent.press(view.getByRole("button", { name: "Log & request QA" })));
+    const posted = request.mock.calls.filter(([, path]) => path === "/api/work-logs");
+    expect(posted).toHaveLength(2);
+    expect(JSON.parse(String(posted[1][2]?.body))).toMatchObject({
+      submissionId: expect.any(String), notes: "Check hole spacing", followUp: { kind: "qa", mentorId: "jordan" },
+    });
+    expect(request.mock.calls.some(([, path]) => path === "/api/qa-requests")).toBe(false);
   } finally {
     release();
     await view.unmountAsync();

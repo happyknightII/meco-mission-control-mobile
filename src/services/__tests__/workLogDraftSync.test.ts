@@ -94,11 +94,14 @@ describe("offline work log draft sync queue", () => {
 
   it("uses fresh decryptable envelopes and rejects ciphertext tampering", async () => {
     const localPhoto = { id: "1".repeat(36), projectId: "robot" };
-    const { drafts } = enqueuePendingWorkLogDraft([], payload, new Date(), { ownerKey, localPhoto });
+    const followUp = { kind: "task" as const, title: "Cut new gussets" };
+    const { drafts } = enqueuePendingWorkLogDraft([], { ...payload, followUp }, new Date(), { ownerKey, localPhoto });
+    expect(drafts[0].payload.followUp).toEqual(followUp);
     await savePendingWorkLogDrafts(ownerKey, drafts);
     const [key, first] = [...storage.__store.entries()][0];
     const persisted = [...storage.__store.values()].join(" ");
     expect(persisted).not.toContain(payload.notes);
+    expect(persisted).not.toContain(followUp.title);
     expect(persisted).not.toContain(localPhoto.id);
     await expect(loadPendingWorkLogDrafts("another@example.test")).resolves.toEqual([]);
     expect(persisted).not.toContain(payload.participantIds[0]);

@@ -3,9 +3,15 @@ import type { WorkLog } from "../types/domain";
 
 export type WorkLogDraftSyncStatus = "pending" | "syncing" | "failed";
 
+export type WorkLogFollowUp =
+  | { kind: "qa"; mentorId: string }
+  | { kind: "help" }
+  | { kind: "task"; title: string };
+
 export type WorkLogDraftPayload = Pick<WorkLog, "taskId" | "participantIds" | "notes" | "photoUrl"> & {
   date: string;
   hours: number;
+  followUp?: WorkLogFollowUp;
 };
 
 export type PendingWorkLogDraft = {
@@ -49,6 +55,7 @@ export function normalizeWorkLogDraftPayload(
     hours: Number(payload.hours),
     participantIds: normalizeParticipantIds(payload.participantIds),
     notes: payload.notes.trim(),
+    ...(payload.followUp && { followUp: payload.followUp }),
     ...(payload.photoUrl && { photoUrl: payload.photoUrl }),
   };
 }
@@ -59,6 +66,13 @@ export function isRecordedWorkLog(workLog: WorkLog) {
 
 function isStatus(value: unknown): value is WorkLogDraftSyncStatus {
   return value === "pending" || value === "syncing" || value === "failed";
+}
+
+function isFollowUp(value: unknown): value is WorkLogFollowUp {
+  if (!value || typeof value !== "object" || !("kind" in value)) return false;
+  if (value.kind === "qa") return "mentorId" in value && typeof value.mentorId === "string" && !!value.mentorId.trim();
+  if (value.kind === "task") return "title" in value && typeof value.title === "string" && value.title.trim().length >= 3;
+  return value.kind === "help";
 }
 
 function isPendingWorkLogDraft(value: unknown): value is PendingWorkLogDraft {
@@ -87,6 +101,7 @@ function isPendingWorkLogDraft(value: unknown): value is PendingWorkLogDraft {
     payload.participantIds.every((participantId) => typeof participantId === "string") &&
     (candidate.ownerKey === undefined || typeof candidate.ownerKey === "string") &&
     typeof payload.notes === "string" &&
+    (payload.followUp === undefined || (payload.notes.trim().length >= 2 && isFollowUp(payload.followUp))) &&
     (candidate.error === undefined || typeof candidate.error === "string")
   );
 }
